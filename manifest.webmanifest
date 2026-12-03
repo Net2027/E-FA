@@ -1,0 +1,70 @@
+{
+  "name": "ایفا — پنل دانش‌آموز | E FA",
+  "short_name": "ایفا",
+  "description": "پنل یادگیری ایفا (E FA): دوره‌های مرحله‌ای، آزمون‌های استاندارد، ایفا لند و دستیار هوش مصنوعی.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "panel.html",
+  "scope": ".",
+  "id": "panel.html",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "theme_color": "#0b0d13",
+  "background_color": "#0b0d13",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icons/logo-theme.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/logo-white.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "درس‌ها",
+      "url": "panel.html#/lessons",
+      "icons": [
+        {
+          "src": "icons/logo-theme.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
+        }
+      ]
+    },
+    {
+      "name": "آزمون",
+      "url": "panel.html#/test",
+      "icons": [
+        {
+          "src": "icons/logo-theme.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
+        }
+      ]
+    },
+    {
+      "name": "دستیار AI",
+      "url": "panel.html#/ai",
+      "icons": [
+        {
+          "src": "icons/logo-theme.webp",
+          "sizes": "512x512",
+          "type": "image/webp"
+        }
+      ]
+    }
+  ]
+}
