@@ -3948,3 +3948,12 @@ body[data-page="panel"] .lesson-art{
   .pnl-head-thumb.sm{ width:40px; height:40px; }
   .bg-intro-img{ width:92px; height:92px; }
 }
+
+/* ---------- V56 Unified Right-Sidebar Panel Shell ---------- */
+body[data-page="panel"] .app-main > .container{
+  max-width:100% !important;
+  width:100% !important;
+  padding:0 !important;
+  margin:0 !important;
+}
+body[data-page="panel"] .nav-links{ display:none !important; }

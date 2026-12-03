@@ -1,8 +1,8 @@
-/* ================= E FA Service Worker — کش آفلاین + به‌روزرسانی مطمئن ================= */
-const BUILD = "v3-20261202-48";
+/* ================= E FA Service Worker — کش آفلاین + بررسی نسخه و به‌روزرسانی فایل‌های پایه ================= */
+const BUILD = "v3-20261203-51";
 const CACHE = "efa-" + BUILD;
 
-const PRECACHE = [
+const CORE_FILES = [
   "./",
   "index.html",
   "login.html",
@@ -19,7 +19,10 @@ const PRECACHE = [
   "js/panel.js",
   "js/shell.js",
   "js/sw-register.js",
-  "js/preloader.js",
+  "js/preloader.js"
+];
+
+const PRECACHE = CORE_FILES.concat([
   "fonts/fraunces-latin-opsz.woff2",
   "fonts/fraunces-latin-opsz-italic.woff2",
   "fonts/vazirmatn-latin.woff2",
@@ -32,8 +35,23 @@ const PRECACHE = [
   "fonts/manrope-greek.woff2",
   "fonts/manrope-vietnamese.woff2",
   "icons/logo-theme.webp",
-  "icons/logo-white.webp"
-];
+  "icons/logo-white.webp",
+  "icons/logo-black.webp",
+  "icons/efaland-logo.webp"
+]);
+
+async function refreshCoreFiles(files) {
+  const list = Array.isArray(files) && files.length ? files : CORE_FILES;
+  const cache = await caches.open(CACHE);
+  await Promise.allSettled(
+    list.map(async (u) => {
+      const res = await fetch(new Request(u, { cache: "reload" }));
+      if (res && res.ok) await cache.put(u, res.clone());
+    })
+  );
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+}
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -48,10 +66,27 @@ self.addEventListener("activate", (e) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+      .then((clients) => clients.forEach((cl) => cl.postMessage({ type: "EFA_SW_UPDATED", build: BUILD })))
   );
 });
 
-function fetchWithTimeoutFallback(req, timeoutMs, fallbackUrl) {
+self.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  } else if (d.type === "REFRESH_CORE_FILES") {
+    e.waitUntil(
+      refreshCoreFiles(d.files).then(() => {
+        if (e.source && e.source.postMessage) {
+          e.source.postMessage({ type: "EFA_CORE_REFRESHED", version: d.version || BUILD });
+        }
+      })
+    );
+  }
+});
+
+function networkFirstFresh(req, timeoutMs, fallbackUrl) {
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -59,7 +94,7 @@ function fetchWithTimeoutFallback(req, timeoutMs, fallbackUrl) {
         if (!settled && r) { settled = true; resolve(r); }
       });
     }, timeoutMs);
-    fetch(req)
+    fetch(new Request(req, { cache: "no-cache" }))
       .then((res) => {
         clearTimeout(timer);
         if (res && res.ok) {
@@ -87,21 +122,22 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
 
-  if (req.mode === "navigate") {
-    e.respondWith(fetchWithTimeoutFallback(req, 3500, "index.html"));
+  // Never cache version.json — always check live version from server
+  if (url.pathname.endsWith("/version.json") || url.pathname === "/version.json") return;
+
+  if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
+    e.respondWith(networkFirstFresh(req, 3500, "index.html"));
     return;
   }
 
-  // JS and CSS: network-first with 2.5s timeout so GitHub Pages updates apply immediately
-  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
-    e.respondWith(fetchWithTimeoutFallback(req, 2500, null));
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith(".webmanifest")) {
+    e.respondWith(networkFirstFresh(req, 2500, null));
     return;
   }
 
-  // Fonts & images: cache-first + background revalidate
   e.respondWith(
     caches.match(req).then((cached) => {
-      const net = fetch(req).then((res) => {
+      const net = fetch(new Request(req, { cache: "no-cache" })).then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));

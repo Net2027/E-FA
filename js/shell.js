@@ -30,9 +30,7 @@ function renderNav(){
     links="";
     actions=`<a class="btn btn-ghost btn-sm" href="index.html">${ico("arrow",16)} بازگشت به سایت</a>`;
   }else{
-    const curRoot = (location.hash.slice(1).split("/").filter(Boolean)[0]) || "panel";
-    const isOn = (r) => (r==="panel" && (curRoot==="panel"||curRoot==="")) || (r==="lessons" && (curRoot==="lessons"||curRoot==="lesson"||curRoot==="grammar"||curRoot==="termtest")) || (r==="big" && (curRoot==="big"||curRoot==="games"||curRoot==="game")) || curRoot===r;
-    links=`<a href="#/panel" class="${isOn("panel")?"on":""}">داشبورد</a><a href="#/lessons" class="${isOn("lessons")?"on":""}">درس‌های من</a><a href="#/big" class="${isOn("big")?"on":""}">${ico("trophy",15)} ایفا لند</a><a href="#/tools" class="${isOn("tools")?"on":""}">ابزارها و دیکشنری</a><a href="#/ai" class="${isOn("ai")?"on":""}">دستیار AI</a>`;
+    links="";
     actions=`<button type="button" class="cmd-trigger" id="cmdBtn" title="جست‌وجوی سریع (Ctrl+K)" aria-label="جست‌وجوی سریع">${ico("magnifier",15)}<span class="cmd-tr-lbl">جست‌وجوی سریع</span><kbd class="cmd-kbd">⌘K</kbd></button>`;
   }
   const brandHref = PAGE==="landing" ? "#/" : (PAGE==="panel" ? "#/panel" : "index.html");

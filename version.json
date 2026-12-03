@@ -1,0 +1,22 @@
+{
+  "version": "v3-20261203-51",
+  "coreFiles": [
+    "./",
+    "index.html",
+    "login.html",
+    "panel.html",
+    "manifest.webmanifest",
+    "css/styles.css",
+    "css/ascent.css",
+    "js/theme-init.js",
+    "js/config.js",
+    "js/core.js",
+    "js/dict-extra.js",
+    "js/hikmat-crises.js",
+    "js/public.js",
+    "js/panel.js",
+    "js/shell.js",
+    "js/sw-register.js",
+    "js/preloader.js"
+  ]
+}
