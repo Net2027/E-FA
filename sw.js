@@ -1,5 +1,5 @@
 /* ================= E FA Service Worker — کش آفلاین + بررسی نسخه و به‌روزرسانی فایل‌های پایه ================= */
-const BUILD = "v3-20261203-51";
+const BUILD = "v3-20261218-69";
 const CACHE = "efa-" + BUILD;
 
 const CORE_FILES = [
