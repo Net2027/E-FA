@@ -7,7 +7,7 @@ const FEATURES=[
  {i:""+ico("toolbox",22)+"",img:"img/tools-banner.webp",t:"۶ ابزار تخصصی تمرین",d:"فلش‌کارت، استودیو تلفظ، دیکشنری، دفتر واژگان، زمان‌سنج مطالعه و اصطلاح روز؛ یکپارچه و آمادهٔ تمرین روزانه."},
  {i:""+ico("doc",22)+"",img:"img/cat-writing.webp",t:"آزمون‌های استاندارد و تحلیلی",d:"ارزیابی جامع واژگان، گرامر و درک مطلب همراه با زمان‌سنج، کارنامهٔ تفکیک‌شده و ثبت سوابق پیشرفت."},
  {i:""+ico("bot",22)+"",img:"img/ai-companion.webp",t:"دستیار هوش مصنوعی",d:"مکالمهٔ آزاد، تشریح قواعد گرامر، ویرایش نوشتار و آموزش واژگان در بستر جمله با همراهی دستیار هوشمند."},
-  {i:""+ico("magnifier",22)+"",img:"img/cat-vocab.webp",t:"دیکشنری جامع با آوای IPA",d:"بیش از ۱,۳۹۰ واژهٔ پرکاربرد همراه با آوانگاری IPA، مثال‌های واقعی، جست‌وجوی سریع و دسته‌بندی سطح‌بندی‌شده از پایه تا پیشرفته."},
+  {i:""+ico("magnifier",22)+"",img:"img/cat-vocab.webp",t:"دیکشنری جامع با تلفظ خوانا و صوتی",d:"بیش از ۱,۳۹۰ واژهٔ پرکاربرد همراه با تلفظ خوانای فارسی و صوتی، مثال‌های واقعی، جست‌وجوی سریع و دسته‌بندی سطح‌بندی‌شده از پایه تا پیشرفته."},
   {i:""+ico("puzzle",22)+"",img:"img/cat-grammar.webp",t:"۳۵ مبحث گرامر و آزمون پایان ترم",d:"آموزش گام‌به‌گام گرامر از پایه تا سطح پیشرفته همراه با آزمون اختصاصی هر ترم برای سنجش تسلط واقعی."}
 ];
 const TIER_COPY={
@@ -105,7 +105,7 @@ function renderHome(){
         <div class="bento-head"><h3>فلش‌کارت ۳بعدی</h3><span class="muted" style="font-size:12.5px">برای چرخاندن بزنید</span></div>
         <div class="fc3d-wrap" id="fc3dWrap" title="برای چرخش کلیک کنید">
           <div class="fc3d" id="fc3d">
-            <div class="fc3d-face"><span class="fc3d-word">Serendipity</span><span class="mono-ipa">/ˌser.ənˈdɪp.ə.ti/</span></div>
+            <div class="fc3d-face"><span class="fc3d-word">Serendipity</span><span class="mono-ipa" dir="rtl" style="font-family:var(--font-fa);letter-spacing:0">تلفظ: سِرِن‌دیپیتی</span></div>
             <div class="fc3d-face fc3d-back"><b style="font-size:17px;color:var(--ink)">اتفاق خوشایند و غیرمنتظره</b><span class="muted" style="font-size:12.5px">پیدا کردن چیزی ارزشمند به‌صورت تصادفی</span></div>
           </div>
         </div>
@@ -348,12 +348,12 @@ function renderAbout(){
     ["target", "آموزش ساختاریافته و مرحله‌ای", "۱۶ ترم و ۸۲ درس مرحله‌ای از سطح پایه تا تسلط کامل، بدون پراکندگی و تکرار مطالب آشنا."],
     ["trophy", "دنیای تعاملی ایفا لند", "۲۰ بخش تخصصی در کنار ۲۰ چهرهٔ ماندگار علمی و ادبی با ۱۰,۰۰۰ بحران یکتای انگلیسی و مسیرهای انشعابی."],
     ["bot", "دستیار هوش مصنوعی و داور نوشتار", "همراهی لحظه‌ای برای مکالمه، تشریح قواعد گرامر، ویرایش متن و راهنمایی هوشمند مراحل ایفا لند."],
-    ["book", "طراحی اختصاصی برای فارسی‌زبانان", "توضیح‌های شفاف به فارسی روان در کنار مثال‌ها و تلفظ استاندارد IPA برای یادگیری عمیق و بی‌واسطه."],
+    ["book", "طراحی اختصاصی برای فارسی‌زبانان", "توضیح‌های شفاف به فارسی روان در کنار مثال‌ها و تلفظ خوانای فارسی و صوتی برای یادگیری عمیق و بی‌واسطه."],
     ["chart", "پیشرفت قابل اندازه‌گیری", "ثبت دقیق XP، پیوستگی روزانه، کارنامهٔ تفکیک‌شدهٔ آزمون‌ها، رتبه‌بندی و همگام‌سازی امن در همهٔ دستگاه‌ها."]
   ];
   const milestones = [
     ["01", "شکل‌گیری ایدهٔ ایفا", "پاسخ به نیاز زبان‌آموزان فارسی‌زبان برای داشتن یک بستر جامع، استاندارد و بدون سردرگمی."],
-    ["02", "تدوین ۱۶ ترم و منابع جامع", `ساختاردهی ${faNum(DATA.lessons.length)} درس مرحله‌ای، ۳۵ مبحث گرامر، ۶ ابزار تمرین و دیکشنری ${faNum(nDict)}+ واژه‌ای با آوانگاری IPA.`],
+    ["02", "تدوین ۱۶ ترم و منابع جامع", `ساختاردهی ${faNum(DATA.lessons.length)} درس مرحله‌ای، ۳۵ مبحث گرامر، ۶ ابزار تمرین و دیکشنری ${faNum(nDict)}+ واژه‌ای با تلفظ خوانای فارسی و صوتی.`],
     ["03", "تولد نقشهٔ بحران‌های ایفا لند", "طراحی ۲۰ بخش تخصصی با ۱۰,۰۰۰ سناریوی یکتای انگلیسی، روایت پلکانی و تصمیم‌های راهبردی."],
     ["04", "یکپارچه‌سازی هوش مصنوعی", "افزودن دستیار مکالمه، داور تصحیح نگارش و پلتفرم سریع و یکدست روی موبایل و دسکتاپ."]
   ];
@@ -385,7 +385,7 @@ function renderAbout(){
         <div class="ab-m"><b>${faNum(DATA.terms.length)}</b><span>ترم آموزشی</span></div>
         <div class="ab-m"><b>${faNum(DATA.lessons.length)}</b><span>درس ساختاریافته</span></div>
         <div class="ab-m"><b>${faNum(10000)}</b><span>بحران یکتای ایفا لند</span></div>
-        <div class="ab-m"><b>+${faNum(nDict)}</b><span>واژه با تلفظ IPA</span></div>
+        <div class="ab-m"><b>+${faNum(nDict)}</b><span>واژه با تلفظ فارسی و صوتی</span></div>
       </div>
     </section>
 
@@ -546,4 +546,89 @@ function renderAuth(mode){
     location.href = isUp ? "panel.html#/placement" : "panel.html"+takeNext();
   };
   setTimeout(()=>{const el=$(isUp?"#fName":"#fUser"); if(el)el.focus()},80);
+}
+
+
+/* ---------- قوانین و مقررات (صفحه معرفی) ---------- */
+function renderTerms(){
+  $("#view").innerHTML = termsContentHTML(false);
+}
+
+/* ---------- ویجت پشتیبانی هوشمند صفحهٔ معرفی ---------- */
+function initLandingSupport(){
+  if(PAGE !== "landing" || document.getElementById("efaSupWrap")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "efaSupWrap";
+  wrap.className = "sup-wrap";
+  wrap.innerHTML = `
+    <div class="sup-box" id="supBox" aria-hidden="true" role="dialog" aria-label="پشتیبانی ایفا">
+      <div class="sup-head">
+        <div style="display:flex;align-items:center;gap:10px">
+          <img src="icons/logo-theme.webp" alt="ایفا" width="28" height="28" style="object-fit:contain">
+          <div><b>پشتیبانی و راهنمای ایفا</b><small>پاسخ‌گویی سریع دربارهٔ امکانات سایت</small></div>
+        </div>
+        <button type="button" class="icon-btn sup-close" id="supClose" aria-label="بستن">✕</button>
+      </div>
+      <div class="sup-msgs" id="supMsgs">
+        <div class="sup-msg bot">سلام! من پشتیبان ایفا هستم. هر سؤالی دربارهٔ دوره‌ها، ایفا لند، ثبت‌نام یا امکانات سایت دارید بپرسید یا یکی از گزینه‌های زیر را بزنید.</div>
+      </div>
+      <div class="sup-chips" id="supChips">
+        <button type="button" data-sq="ایفا چه امکاناتی دارد؟">امکانات ایفا چیست؟</button>
+        <button type="button" data-sq="آیا استفاده از ایفا رایگان است؟">آیا رایگان است؟</button>
+        <button type="button" data-sq="ایفا لند چیست و چطور کار می‌کند؟">ایفا لند چیست؟</button>
+        <button type="button" data-sq="چطور ثبت‌نام و تعیین سطح کنم؟">راهنمای شروع و ثبت‌نام</button>
+      </div>
+      <form class="sup-form" id="supForm">
+        <input class="input sup-in" id="supIn" placeholder="سؤال خود را دربارهٔ ایفا بنویسید…" autocomplete="off" maxlength="500">
+        <button type="submit" class="btn btn-primary btn-sm" id="supSend">ارسال</button>
+      </form>
+    </div>
+    <button type="button" class="sup-fab" id="supFab" aria-label="پشتیبانی ایفا">
+      ${ico("chat",19)}<span>پشتیبانی ایفا</span>
+    </button>
+  `;
+  document.body.appendChild(wrap);
+
+  const box = $("#supBox"), fab = $("#supFab"), closeBtn = $("#supClose"), msgs = $("#supMsgs"), form = $("#supForm"), inp = $("#supIn");
+  let busy = false;
+  const addMsg = (role, text) => {
+    const d = document.createElement("div");
+    d.className = "sup-msg " + role;
+    d.textContent = text;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+    return d;
+  };
+  const ask = async (text) => {
+    const q = (text || "").trim();
+    if(!q || busy) return;
+    busy = true;
+    addMsg("user", q);
+    const waitEl = addMsg("bot", "در حال پاسخ‌گویی…");
+    try{
+      const r = await fetch(apiUrl("/api/public/support"), {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ message: q })
+      });
+      const j = await r.json().catch(()=>({}));
+      if(r.ok && j.reply) waitEl.textContent = j.reply;
+      else waitEl.textContent = (j && (j.message || j.detail)) || "پشتیبانی هوشمند در حال حاضر پاسخ نداد؛ لطفاً کمی بعد دوباره تلاش کنید.";
+    }catch(_){
+      waitEl.textContent = "ارتباط با سرور پشتیبانی برقرار نشد؛ لطفاً اتصال اینترنت خود را بررسی کنید.";
+    }finally{
+      msgs.scrollTop = msgs.scrollHeight;
+      busy = false;
+    }
+  };
+  const setOpen = (open) => {
+    box.classList.toggle("is-open", open);
+    fab.classList.toggle("is-open", open);
+    box.setAttribute("aria-hidden", open ? "false" : "true");
+    if(open) setTimeout(()=>inp.focus(), 140);
+  };
+  fab.onclick = () => setOpen(!box.classList.contains("is-open"));
+  closeBtn.onclick = () => setOpen(false);
+  form.onsubmit = (e) => { e.preventDefault(); const v = inp.value; inp.value = ""; ask(v); };
+  $$("#supChips button").forEach(b => b.onclick = () => ask(b.dataset.sq));
 }

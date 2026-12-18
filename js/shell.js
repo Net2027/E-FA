@@ -4,7 +4,7 @@ const PAGE = document.body.dataset.page || "landing";
 const LAND_LINKS=[
   ["sec","features","امکانات"],["sec","terms","ترم‌ها"],
   ["sec","games-sec","ایفا لند"],["sec","ai-sec","دستیار AI"],
-  ["route","#/about","درباره ما"]
+  ["route","#/about","درباره ما"],["route","#/terms","قوانین و مقررات"]
 ];
 
 function scrollToSec(id){
@@ -35,13 +35,7 @@ function renderNav(){
   }
   const brandHref = PAGE==="landing" ? "#/" : (PAGE==="panel" ? "#/panel" : "index.html");
   const themeBtn=`<button class="icon-btn" id="themeBtn" title="تم روشن/تیره">${dark?ico("sun",18):ico("moon",18)}</button>`;
-  const avatar = u ? `<div style="position:relative">
-      <button class="avatar" id="avBtn" aria-label="حساب کاربری">${esc(u.name.trim()[0]||"ا")}</button>
-      <div class="avatar-menu" id="avMenu" hidden>
-        <a href="panel.html">${ico("chart",16)} پنل دانش‌آموز</a>
-        <a href="panel.html#/placement">${ico("compass",16)} تعیین سطح${u.progress&&u.progress.placement?` (${DATA.levelName(u.progress.placement.lv)})`:""}</a>
-        <a href="panel.html#/lessons">${ico("book",16)} درس‌های ترم من</a>
-      </div></div>` : "";
+  const avatar = "";
   const burger = links ? `<button class="icon-btn burger" id="burgerBtn" aria-label="منو">${ico("menu",16)}</button>` : "";
   $("#nav").innerHTML=`<div class="nav" id="navbar"><div class="container nav-inner">
     <a class="brand" href="${brandHref}">${brandHTML()}</a>
@@ -66,42 +60,54 @@ function renderNav(){
     }
   });
   $$("#navLinks a[data-sec]").forEach(a=>a.onclick=e=>{e.preventDefault();scrollToSec(a.dataset.sec)});
-  const av=$("#avBtn");
-  if(av){
-    av.onclick=e=>{e.stopPropagation();const m=$("#avMenu");m.hidden=!m.hidden};
-  }
+
 }
 
 function renderFooter(){
-  const L=h=>Store.authed()?"panel.html"+h:"login.html";
-  $("#footer").innerHTML=`<footer class="ft"><div class="container">
+  const f = $("#footer");
+  if(!f) return;
+  const isPanel = PAGE === "panel";
+  const L = h => isPanel ? h : (Store.authed() ? "panel.html" + h : "login.html");
+  const brandLink = isPanel ? "#/panel" : "index.html";
+  const col2 = isPanel ? `
+        <a href="#/grammar">راهنمای گرامر</a><br>
+        <a href="#/tools">ابزارها و دیکشنری</a><br>
+        <a href="#/ai">دستیار AI</a><br>
+        <a href="#/panel/terms">قوانین و مقررات</a><br>
+        <a href="#/panel/settings">تنظیمات حساب</a>` : `
+        <a href="#/about">درباره ما</a><br>
+        <a href="#/terms">قوانین و مقررات</a><br>
+        <a href="#terms" data-sec="terms" data-scroll="terms">ترم‌های ایفا</a><br>
+        <a href="${L("#/ai")}">دستیار AI</a><br>
+        <a href="panel.html">پنل دانش‌آموز</a>`;
+  f.innerHTML=`<footer class="ft"><div class="container">
     <div class="ft-grid">
       <div>
-        <a class="brand" href="index.html" style="margin-bottom:12px">${brandHTML()}</a>
-        <p style="max-width:320px">ایفا (E FA)؛ پلتفرم جامع آموزش زبان انگلیسی از سطح پایه تا تسلط کامل با ${faNum(DATA.terms.length)} ترم تخصصی، ${faNum(DATA.lessons.length)} درس ساختاریافته، دنیای تعاملی ایفا لند (۲۰ بخش و ۱۰,۰۰۰ سناریوی یکتای حل بحران)، ۶ ابزار تمرین، دیکشنری جامع با تلفظ IPA، ۳۵ مبحث گرامر، آزمون‌های استاندارد و دستیار هوش مصنوعی.</p>
+        <a class="brand" href="${brandLink}" style="margin-bottom:12px">${brandHTML()}</a>
+        <p style="max-width:320px">ایفا (E FA)؛ پلتفرم جامع آموزش زبان انگلیسی از سطح پایه تا تسلط کامل با ${faNum(DATA.terms.length)} ترم تخصصی، ${faNum(DATA.lessons.length)} درس ساختاریافته، دنیای تعاملی ایفا لند (۲۰ بخش و ۱۰,۰۰۰ سناریوی یکتای حل بحران)، ۶ ابزار تمرین، دیکشنری جامع با تلفظ خوانا و صوتی، ۳۵ مبحث گرامر، آزمون‌های استاندارد و دستیار هوش مصنوعی.</p>
       </div>
       <div><h5>یادگیری</h5>
+        <a href="${L("#/panel/path")}">مسیر یادگیری</a><br>
         <a href="${L("#/lessons")}">درس‌نامه‌ها</a><br>
         <a href="${L("#/placement")}">تعیین سطح</a><br>
         <a href="${L("#/big")}">ایفا لند</a><br>
         <a href="${L("#/test")}">آزمون جامع</a></div>
-      <div><h5>ایفا</h5>
-        <a href="#/about">درباره ما</a><br>
-        <a href="#/" data-sec="terms" data-scroll="terms">ترم‌های ایفا</a><br>
-        <a href="${L("#/ai")}">دستیار AI</a><br>
-        <a href="panel.html">پنل دانش‌آموز</a></div>
+      <div><h5>${isPanel ? "دسترسی سریع" : "ایفا"}</h5>${col2}</div>
     </div>
     <div class="ft-mark" aria-hidden="true"><span>E FA</span></div>
     <div class="ft-bottom">
       <span>© ${new Date().getFullYear()} ایفا — تمام حقوق محفوظ است.</span>
     </div>
   </div></footer>`;
+  $$("#footer a[data-sec]").forEach(a => {
+    a.onclick = e => { e.preventDefault(); scrollToSec(a.dataset.sec); };
+  });
 }
 
 /* ---------- router ---------- */
 const PAGE_TITLES={
   "":"ایفا | E FA — پلتفرم جامع و هوشمند آموزش زبان انگلیسی",
-  about:"درباره ایفا | E FA",
+  about:"درباره ایفا | E FA", terms:"قوانین و مقررات — ایفا",
   login:"ورود — ایفا", signup:"ثبت‌نام — ایفا",
   panel:"پنل دانش‌آموز — ایفا", lessons:"درس‌های ترم من — ایفا",
   lesson:"درس — ایفا", games:"ایفا لند — ایفا", game:"ایفا لند — ایفا", big:"ایفا لند — ایفا",
@@ -152,7 +158,7 @@ function route(){
       location.replace("panel.html");
       return;
     }
-    if(root && root!=="about"){
+    if(root && root!=="about" && root!=="terms"){
       const quiet=(root==="login"||root==="signup");
       if(!Store.authed()&&!quiet) toast("برای ورود به این بخش، ابتدا وارد حساب خود شوید","err");
       location.replace((Store.authed()?"panel.html":"login.html")+hash);
@@ -160,7 +166,7 @@ function route(){
     }
     document.body.classList.remove("app-page");
     const f=$("#footer"); if(f)f.style.display="";
-    try{ root==="about"?renderAbout():renderHome() }catch(err){console.error(err);toast("خطایی در نمایش صفحه رخ داد","err")}
+    try{ root==="about"?renderAbout():(root==="terms"?renderTerms():renderHome()) }catch(err){console.error(err);toast("خطایی در نمایش صفحه رخ داد","err")}
     renderNav();
     pendingAnchorScroll();
     return;
@@ -181,7 +187,7 @@ function route(){
   if(!requireAuth()) return;
   if(root==="about"){ location.replace("#/panel"); return }
   document.body.classList.add("app-page");
-  const f=$("#footer"); if(f)f.style.display="none";
+  const f=$("#footer"); if(f){ f.style.display=""; if(!f.children.length) renderFooter(); }
   if(root!=="test" && typeof TTimer!=="undefined" && TTimer){ clearInterval(TTimer); TTimer=null; }
   if(root!=="termtest" && typeof TTTimer!=="undefined" && TTTimer){ clearInterval(TTTimer); TTTimer=null; }
   if(root!=="big" && typeof BGTimer!=="undefined" && BGTimer){ clearInterval(BGTimer); BGTimer=null; }
@@ -199,6 +205,7 @@ function route(){
       case "ai": renderAI(); break;
       case "tools": renderTools(); break;
       case "placement": renderPlacement(); break;
+      case "terms": renderPanel("terms"); break;
       case "login": case "signup": location.replace("login.html"); break;
       default: renderPanel("home");
     }
@@ -225,14 +232,13 @@ function init(){
   document.documentElement.dataset.theme=th;
   Store.load();
   Store.checkAch&&Store.checkAch();
-  if(PAGE==="landing") renderFooter();
+  if(PAGE==="landing" || PAGE==="panel") renderFooter();
+  if(PAGE==="landing" && typeof initLandingSupport==="function") initLandingSupport();
   else { const f=$("#footer"); if(f) f.innerHTML=""; }
   window.addEventListener("hashchange",route);
   route();
   // nav scroll effect
   window.addEventListener("scroll",()=>{const n=$("#navbar");if(n)n.classList.toggle("scrolled",window.scrollY>8)},{passive:true});
-  // close avatar menu on outside click
-  document.addEventListener("click",e=>{const m=$("#avMenu");if(m&&!m.hidden&&!m.contains(e.target))m.hidden=true});
   // هشدار هنگام خروج از صفحه در حین آزمون
   window.addEventListener("beforeunload",e=>{
     if(typeof T!=="undefined" && T && !T.done && T.left>0){ e.preventDefault(); e.returnValue=""; }
@@ -262,12 +268,13 @@ function openCmdPalette(){
   const m = $("#modal"); if(!m) return;
   const items = [
     {t:"داشبورد", s:"نمای کلی پیشرفت و درس بعدی", h:"#/panel", ic:"chart"},
-    {t:"درس‌های من", s:"درس‌نامه‌ها و محتوای ترم فعلی شما", h:"#/lessons", ic:"book"},
+    {t:"مسیر یادگیری", s:"نقشهٔ کامل ۱۶ ترم و پیشرفت درسی", h:"#/panel/path", ic:"compass"},
+    {t:"درس‌های من", s:"درس‌نامه‌ها و محتوای کامل ۱۶ ترم", h:"#/lessons", ic:"book"},
     {t:"ایفا لند", s:"نقشهٔ ۲۰ بخشی و ۱۰,۰۰۰ بحران یکتای انگلیسی", h:"#/big", ic:"trophy"},
     {t:"آزمون تعیین سطح", s:"۴۰ سؤال تمام‌انگلیسی ۸گزینه‌ای", h:"#/placement", ic:"compass"},
     {t:"آزمون جامع", s:"سنجش واژگان، گرامر و درک مطلب", h:"#/test", ic:"doc"},
     {t:"راهنمای گرامر ترم من", s:"مباحث گرامری اختصاصی ترم فعلی شما", h:"#/grammar", ic:"puzzle"},
-    {t:"ابزارها و دیکشنری", s:"دیکشنری IPA، فلش‌کارت، تلفظ و تایمر", h:"#/tools", ic:"toolbox"},
+    {t:"ابزارها و دیکشنری", s:"دیکشنری صوتی، فلش‌کارت، تلفظ و تایمر", h:"#/tools", ic:"toolbox"},
     {t:"دستیار هوش مصنوعی", s:"مکالمه، گرامر و تصحیح نگارش", h:"#/ai", ic:"bot"},
     {t:"تنظیمات حساب", s:"پروفایل، تغییر رمز عبور، تم و خروج", h:"#/panel/settings", ic:"gear"},
     {t:"تغییر حالت تاریک / روشن", s:"جابه‌جایی سریع ظاهر سایت", act:"theme", ic:"moon"}

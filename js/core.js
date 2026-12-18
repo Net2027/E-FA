@@ -805,6 +805,47 @@ DATA.termGroups = [
 DATA.groupOfTerm = function(tid){ const t=DATA.terms.find(function(x){return x.id===+tid}); return t&&t.g?t.g:1; };
 DATA.lessonTerm = function(l){ return l.term || DATA.termOf(l.level) };
 function faNum(n){ return String(n).replace(/[0-9]/g, d=>"۰۱۲۳۴۵۶۷۸۹"[d]) }
+function ipaToFa(ipa){
+  if(!ipa) return "";
+  const raw = String(ipa).replace(/[\/ˈˌ.]/g, "").trim();
+  if(!raw) return "";
+  const SEQ = [
+    ["tʃ","چ","چ"],["dʒ","ج","ج"],["ŋɡ","نگ","نگ"],
+    ["eɪ","اِی","ِی"],["aɪ","آی","ای"],["ɔɪ","اوی","وی"],["aʊ","آو","او"],
+    ["oʊ","او","و"],["əʊ","او","و"],["iː","ای","ی"],["uː","او","و"],
+    ["ɑː","آ","ا"],["ɔː","او","و"],["ɜː","اِ","ِ"],["ɪə","ایِ","یِ"],["eə","اِ","ِ"],["ʊə","اوِ","وِ"]
+  ];
+  const S = {
+    "æ":["اَ","َ"],"ɑ":["آ","ا"],"a":["آ","ا"],"ʌ":["آ","ا"],"ɔ":["او","و"],"o":["او","و"],
+    "e":["اِ","ِ"],"ə":["اِ","ِ"],"ɜ":["اِ","ِ"],"ɪ":["ای","ی"],"i":["ای","ی"],"ʊ":["او","و"],"u":["او","و"],
+    "p":["پ","پ"],"b":["ب","ب"],"t":["ت","ت"],"d":["د","د"],"k":["ک","ک"],"ɡ":["گ","گ"],"g":["گ","گ"],
+    "f":["ف","ف"],"v":["و","و"],"θ":["ث","ث"],"ð":["ذ","ذ"],"s":["س","س"],"z":["ز","ز"],
+    "ʃ":["ش","ش"],"ʒ":["ژ","ژ"],"h":["ه","ه"],"m":["م","م"],"n":["ن","ن"],"ŋ":["نگ","نگ"],
+    "l":["ل","ل"],"r":["ر","ر"],"j":["ی","ی"],"w":["و","و"]
+  };
+  const V = new Set(["æ","ɑ","a","ʌ","ɔ","o","e","ə","ɜ","ɪ","i","ʊ","u"]);
+  return raw.split(/\s+/).map(w=>{
+    let out="", i=0;
+    while(i<w.length){
+      const st=(i===0);
+      let hit=false;
+      for(const [k,ini,med] of SEQ){
+        if(w.startsWith(k,i)){ out+=st?ini:med; i+=k.length; hit=true; break; }
+      }
+      if(hit) continue;
+      const ch=w[i];
+      if(ch==="ː"){ i++; continue; }
+      const e=S[ch];
+      if(e){
+        if(ch==="ə" && i===w.length-1) out+="ا";
+        else if(ch==="l" && i===w.length-1 && i>0 && !V.has(w[i-1]) && w[i-1]!=="ː" && w[i-1]!=="r") out+="ِل";
+        else out+=st?e[0]:e[1];
+      }
+      i++;
+    }
+    return out.replace(/[َِ]{2,}/g, m=>m[0]).replace(/[َِ]$/g, "");
+  }).join(" ");
+}
 
 /* ---------- دسته‌بندی درس‌ها ---------- */
 DATA.cats = [
@@ -834,10 +875,10 @@ L("g1","grammar","A1","زمان حال ساده (Present Simple)",12,30,
 <h4>شکل مثبت</h4><p class="en-box">I / You / We / They + verb &nbsp;|&nbsp; He / She / It + verb<b>s</b></p>
 <h4>نشانه‌ها</h4><p><span class="chip en">always</span> <span class="chip en">usually</span> <span class="chip en">every day</span> <span class="chip en">often</span> <span class="chip en">never</span></p>
 <h4>قواعد اضافه شدن <i>s</i></h4>
-<ul><li>معمولاً: <span class="en">play → plays</span></li><li>به <span class="en">ss, sh, ch, x, o</span> می‌آید: <span class="en">watch → watches</span></li><li>قیدِ <span class="en">y</span> بعد از صدادار: <span class="en">study → studies</span></li></ul>`,
+<ul><li>معمولاً: <span class="en">play → plays</span></li><li>به <span class="en">ss, sh, ch, x, o</span> می‌آید: <span class="en">watch → watches</span></li><li>حرفِ <span class="en">y</span> بعد از حرف بی‌صدا: <span class="en">study → studies</span></li></ul>`,
 [{en:"She works at a hospital.",fa:"او در بیمارستان کار می‌کند."},
  {en:"We don't drink coffee at night.",fa:"ما شب‌ها قهوه نمی‌نوشیم."},
- {en:"Does he play the guitar?",fa:"آیا او گیتار می‌نویسد؟"}],
+ {en:"Does he play the guitar?",fa:"آیا او گیتار می‌نوازد؟"}],
 [{q:"My sister ___ English every evening.",o:["study","studies","studying","study's"],a:1},
  {q:"They ___ TV on weekdays.",o:["doesn't watch","not watch","don't watch","aren't watch"],a:2},
  {q:"___ you like ice cream?",o:["Do","Does","Is","Are"],a:0}],
@@ -3040,26 +3081,9 @@ document.addEventListener("keydown", e => {
     if(avm && !avm.hidden) avm.hidden = true;
   }
 });
-function renderMobDock(activeRoot){
-  let dock = $("#mobDock");
-  if(PAGE !== "panel"){ if(dock) dock.remove(); return; }
-  if(!dock){
-    dock = document.createElement("nav");
-    dock.id = "mobDock";
-    dock.className = "mob-dock";
-    dock.setAttribute("aria-label", "ناوبری سریع موبایل");
-    document.body.appendChild(dock);
-  }
-  const items = [
-    ["#/panel", "home", "خانه", activeRoot===""||activeRoot==="panel"],
-    ["#/lessons", "book", "درس‌ها", activeRoot==="lessons"||activeRoot==="lesson"],
-    ["#/big", "trophy", "ایفا لند", activeRoot==="big"||activeRoot==="games"||activeRoot==="game"],
-    ["#/tools", "toolbox", "ابزارها", activeRoot==="tools"],
-    ["#/ai", "bot", "AI", activeRoot==="ai"]
-  ];
-  dock.innerHTML = items.map(([href, ic, lbl, on]) =>
-    `<a href="${href}" class="${on?"on":""}">${ico(ic,20)}<span>${lbl}</span></a>`
-  ).join("");
+function renderMobDock(){
+  const dock = $("#mobDock");
+  if(dock) dock.remove();
 }
 
 function closeModal(){const m=$("#modal");m.hidden=true;m.innerHTML=""}
@@ -3501,3 +3525,35 @@ const Store = {
     if(Object.keys(p.games).length>=10) grant("ten-games");
   }
 };
+
+
+/* ---------- قوانین و مقررات مشترک (صفحه معرفی و پنل) ---------- */
+function termsContentHTML(isPanel){
+  const items = [
+    ["shield", "۱. شرایط استفاده و حساب کاربری", "استفاده از پلتفرم آموزشی ایفا (E FA) برای یادگیری زبان انگلیسی رایگان است. مسئولیت حفظ امنیت نام کاربری و رمز عبور بر عهدهٔ کاربر است. لطفاً اطلاعات واقعی وارد کنید و از ایجاد حساب‌های تکراری یا رباتیک خودداری نمایید."],
+    ["bot", "۲. قوانین استفاده از دستیار هوش مصنوعی", "دستیار هوشمند ایفا به‌صورت اختصاصی برای آموزش زبان انگلیسی (مکالمه، گرامر، واژگان، نگارش) و پشتیبانی استفاده از پنل طراحی شده است. ارسال محتوای غیرمرتبط، توهین‌آمیز یا تلاش برای دور زدن محدودیت‌های دستیار مجاز نیست و سقف پیام روزانه برای حفظ کیفیت سرویس اعمال می‌شود."],
+    ["trophy", "۳. قوانین ایفا لند و سیستم توکن‌ها", "هر کاربر جدید ۱۰ توکن اولیه دریافت می‌کند و موجودی روزانه حداقل به ۵ توکن بازنشانی می‌شود. در هر مرحلهٔ ایفا لند ۲ فرصت انتخاب دارید؛ با خطا در هر دو انتخاب، مرحله ۳۰ دقیقه قفل می‌شود. حل هر مرحله ۲+ توکن، آزمون پنل ۵+ توکن و هر پیام راهنمای داخل بازی ۱− توکن محاسبه می‌شود."],
+    ["book", "۴. مالکیت معنوی و محتوای آموزشی", "تمامی درس‌نامه‌ها، ساختار ۱۶ ترم، ۱۰,۰۰۰ سناریوی ایفا لند، طراحی رابط کاربری و نشان تجاری ایفا متعلق به پلتفرم ایفا است. استفادهٔ شخصی و آموزشی آزاد است اما کپی‌برداری تجاری یا بازنشر بدون اجازه ممنوع است."],
+    ["lock", "۵. حریم خصوصی و نگهداری پیشرفت", "اطلاعات پیشرفت درسی، امتیازها و سوابق آزمون‌های شما صرفاً برای همگام‌سازی و بهبود مسیر یادگیری ذخیره می‌شود و در اختیار اشخاص ثالث قرار نمی‌گیرد. می‌توانید هر زمان از بخش تنظیمات پنل اطلاعات پروفایل یا رمز خود را تغییر دهید."],
+    ["info", "۶. به‌روزرسانی قوانین", "ایفا حق به‌روزرسانی این قوانین را برای ارتقای کیفیت آموزش و امنیت کاربران محفوظ می‌دارد. ادامهٔ استفاده از سایت به معنای پذیرش نسخهٔ به‌روز قوانین و مقررات است."]
+  ];
+  return `<div class="container terms-page" style="padding-top:34px;padding-bottom:48px">
+    <div class="app-head">
+      <div>
+        <h1>${ico("shield",24)} قوانین و مقررات ایفا (E FA)</h1>
+        <p>ضوابط استفاده از خدمات آموزشی، ایفا لند، دستیار هوش مصنوعی و حفظ حریم خصوصی کاربران</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-ghost btn-sm" href="${isPanel ? "#/panel" : "#/"}">${ico("arrow",15)} ${isPanel ? "بازگشت به داشبورد" : "صفحهٔ اصلی"}</a>
+        ${isPanel ? `<a class="btn btn-primary btn-sm" href="#/ai">${ico("bot",15)} سؤال از پشتیبان پنل</a>` : `<a class="btn btn-primary btn-sm" href="login.html#/signup">شروع رایگان</a>`}
+      </div>
+    </div>
+    <div class="terms-grid">
+      ${items.map(([ic, title, desc]) => `<article class="card terms-card">
+        <div class="terms-ic">${ico(ic,20)}</div>
+        <h3>${title}</h3>
+        <p>${desc}</p>
+      </article>`).join("")}
+    </div>
+  </div>`;
+}

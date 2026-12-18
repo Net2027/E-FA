@@ -88,7 +88,8 @@ const AI_MODES = {
   chat:   { icon:"chat", name:"مکالمهٔ آزاد" },
   grammar:{ icon:"puzzle", name:"توضیح گرامر" },
   correct:{ icon:"pen", name:"تصحیح متن" },
-  vocab:  { icon:"book", name:"یادگیری لغت" }
+  vocab:  { icon:"book", name:"یادگیری لغت" },
+  support:{ icon:"shield", name:"پشتیبان پنل" }
 };
 
 let AIMode = "chat";
@@ -119,6 +120,7 @@ function aiRenderMsgs(){
         <button data-q="Hello! Introduce yourself in simple English."><small>مکالمه</small><span class="word">Hello! Introduce yourself.</span></button>
         <button data-q="تفاوت Present Perfect و Past Simple را توضیح بده."><small>گرامر</small><span>تفاوت Present Perfect و Past Simple</span></button>
         <button data-q="I go to school yesterday."><small>تصحیح</small><span class="word">I go to school yesterday.</span></button>
+        <button data-q="چطور از بخش‌های مختلف پنل ایفا و ایفا لند استفاده کنم؟"><small>پشتیبان پنل</small><span>راهنمای کامل کار با پنل ایفا</span></button>
       </div></div>`;
     $$("#aiMsgs [data-q]").forEach(b => b.onclick = () => { $("#aiInput").value = b.dataset.q; aiSend() });
     return;
@@ -484,7 +486,7 @@ function toolPron(){
         <span class="chip" id="prVoiceChip" style="font-size:12px">${(() => { const v=_bestEnVoice(); return v ? "صدا: " + esc(v.name.replace(/Microsoft |Google |Online \(Natural\)/gi,"").trim()) : "صدای انگلیسی پیش‌فرض"; })()}</span>
       </div>
       <div class="pron-big en" dir="ltr" id="prW">${w.en}</div>
-      <div class="pron-ipa en" dir="ltr">${w.ipa||""}</div>
+      <div class="pron-ipa" dir="rtl" style="font-family:var(--font-fa);letter-spacing:0">${w.ipa ? "تلفظ: " + esc(ipaToFa(w.ipa)) : ""}</div>
       <div class="muted" style="text-align:center">${w.fa} <span class="dc-lv" style="background:${DATA.levelColors[w.lv]||"#888"}22;color:${DATA.levelColors[w.lv]||"#888"}">${DATA.levelName(w.lv)}</span></div>
       <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap">
         <button class="btn btn-soft btn-sm" data-rate="0.55">${ico("gauge",15)} خیلی آرام</button>
@@ -578,7 +580,7 @@ function toolDict(){
       <b>${ico("magnifier",18)} دیکشنری ترم ${faNum(term.no)} (${esc(term.name)}) — <span style="color:var(--violet)">${faNum(index.length)} واژه</span></b>
       <button class="dc-chip" id="dcTermToggle">${ico("book",13)} فقط واژگانِ درس‌های این ترم</button>
     </div>
-    <p class="muted" style="font-size:13.5px;margin-top:6px">تلفظ صوتی، IPA و مثال‌های کاربردیِ اختصاصی ترم فعلی شما.</p>
+    <p class="muted" style="font-size:13.5px;margin-top:6px">تلفظ صوتی، تلفظ خوانای فارسی و مثال‌های کاربردیِ اختصاصی ترم فعلی شما.</p>
     <input class="input" id="dcQ" placeholder="جست‌وجو: happy / خوشحال / hap…" autocomplete="off">
     <div class="dc-filters" id="dcLetters">
       <button class="dc-chip ${fL===""?"on":""}" data-l="">همه</button>
@@ -594,7 +596,7 @@ function toolDict(){
       const inThisTerm = !!(tm && tm.id === ct);
       return (!fL || x.en[0].toUpperCase()===fL) &&
         (!fTermOnly || inThisTerm) &&
-        (!q || x.en.toLowerCase().includes(q) || x.fa.includes(q) || (x.ipa||"").includes(q));
+        (!q || x.en.toLowerCase().includes(q) || x.fa.includes(q) || ((x.ipa||"").includes(q) || ipaToFa(x.ipa||"").includes(q)));
     });
   };
   const render=()=>{
@@ -611,7 +613,7 @@ function toolDict(){
       <div class="dc-row dc-item">
         <span class="dc-head">
           <b class="en" dir="ltr">${esc(x.en)}</b>
-          <span class="dc-ipa en" dir="ltr">${esc(x.ipa||"")}</span>
+          <span class="dc-ipa" dir="rtl" style="font-family:var(--font-fa)">${x.ipa ? "تلفظ: " + esc(ipaToFa(x.ipa)) : ""}</span>
           <span class="dc-fa">${esc(x.fa)}</span>
           ${tBadge}
           <span class="dc-lv" style="background:${DATA.levelColors[x.lv]||"#888"}22;color:${DATA.levelColors[x.lv]||"#888"}">${DATA.levelName(x.lv)}</span>
@@ -3240,6 +3242,98 @@ function bgSfx(type){
     }
   }catch{}
 }
+const BG_CIPHER_WORDS = ["KNOWLEDGE", "IS", "TRUE", "POWER"];
+const BG_CIPHER_LETTERS = BG_CIPHER_WORDS.join("").split(""); // 20 letters = 20 chapters
+const BG_CIPHER_RUNES = ["◈","◇","❖","✦","✧","⬡","⬢","△","▽","◎","◉","✺","✹","✸","✷","✶","✵","✴","✳","❂"];
+const BG_CIPHER_SENTENCE = "KNOWLEDGE IS TRUE POWER";
+const BG_CIPHER_FA = "دانش، قدرت حقیقی است";
+
+function bgCipherVaultHTML(g){
+  let idx = 0, unlockedCount = 0;
+  const wordGroups = BG_CIPHER_WORDS.map(word => {
+    const slots = word.split("").map(ch => {
+      const i = idx++;
+      const chLen = bgChLen(i);
+      const st = g.st[i] || 0;
+      const unlocked = st >= chLen;
+      const clue = !unlocked && st >= Math.max(1, Math.floor(chLen / 2));
+      if(unlocked) unlockedCount++;
+      return `<div class="bg-cslot${unlocked ? " open" : (clue ? " clue" : "")}" title="${unlocked ? `فصل ${faNum(i+1)} — حرف کشف‌شده: ${ch}` : (clue ? `نیمهٔ فصل ${faNum(i+1)} گذشت — پایان فصل این حرف رمز را باز می‌کند` : `برای کشف این حرف رمز، فصل ${faNum(i+1)} را کامل کنید`)}">
+        <span class="bg-cchar">${unlocked ? ch : BG_CIPHER_RUNES[i % BG_CIPHER_RUNES.length]}</span>
+        <small>${faNum(i+1)}</small>
+      </div>`;
+    }).join("");
+    return `<div class="bg-cword">${slots}</div>`;
+  }).join("");
+  const allDone = unlockedCount >= BG_CIPHER_LETTERS.length;
+  return `<section class="card bg-cipher-card${allDone ? " solved" : ""}" aria-label="لوح رمز ایفا لند">
+    <div class="bg-cipher-head">
+      <div>
+        <b>${ico(allDone ? "trophy" : "lock", 17)} ${allDone ? "راز بزرگ ایفا لند گشوده شد!" : "لوح حروف رمزدار ایفا لند"}</b>
+        <span>${allDone ? "تمامی ۲۰ حرف رمز را پیدا کردید و جملهٔ نهایی سرزمین آشکار شد:" : "با تکمیل هر فصل، یک حرف رمزدار کشف می‌شود؛ با جمع‌آوری همهٔ ۲۰ حرف، جملهٔ مخفی پایان بازی آشکار خواهد شد."}</span>
+      </div>
+      <span class="chip">${faNum(unlockedCount)} / ${faNum(BG_CIPHER_LETTERS.length)} حرف کشف‌شده</span>
+    </div>
+    <div class="bg-cipher-grid" dir="ltr">${wordGroups}</div>
+    ${allDone ? `<div class="bg-cipher-reveal">
+      <div class="bg-cr-en" dir="ltr">${BG_CIPHER_SENTENCE}</div>
+      <div class="bg-cr-fa">«${BG_CIPHER_FA}» — تبریک! شما فاتح کامل سرزمین ایفا لند هستید.</div>
+      <button type="button" class="btn btn-primary btn-sm" id="bgCipherSay">${ico("speaker",15)} شنیدن جملهٔ رمز</button>
+    </div>` : ""}
+  </section>`;
+}
+
+const BG_ORD = ["اول","دوم","سوم","چهارم","پنجم","ششم","هفتم","هشتم","نهم","دهم","یازدهم","دوازدهم","سیزدهم","چهاردهم","پانزدهم","شانزدهم","هفدهم","هجدهم","نوزدهم","بیستم"];
+const BG_FIG_STORY = [
+  { place: "بیمارستان ری", crisis: "زکریا رازی در بیمارستان ری با همه‌گیری ناگهانی و کمبود پروتکل‌های درمانی انگلیسی روبه‌رو شده است. او برای تشخیص دقیق، ترجمهٔ گزارش‌های پزشکی و مهار بحران سلامت به کمک شما نیاز دارد.", victory: "دانشمند اول، یعنی زکریا رازی، در بیمارستان ری پس از کمک‌های دقیق شما به بالاترین درجات دانش پزشکی و شیمی رسید، نسخهٔ جامع درمان را تدوین کرد و ایران را از بحران سلامت نجات داد!" },
+  { place: "توس خراسان", crisis: "فردوسی در توس خراسان با بحران تهدید مرزها و گسست روحیهٔ ملی روبه‌رو شده است. برای هماهنگی دفاعی و ثبت پیام‌های راهبردی به زبان انگلیسی، در کنار او بایستید.", victory: "حکیم دوم، یعنی فردوسی، در توس خراسان پس از کمک‌های شما حماسهٔ ایستادگی را کامل کرد، به بلندترین قلهٔ ادب و فرهنگ رسید و هویت و امنیت ایران را جاودانه ساخت!" },
+  { place: "همدان و اصفهان", crisis: "ابوعلی سینا در همدان و اصفهان با بحران توقف مدارس علمی و اختلال در انتقال دانش روبه‌رو شده است. او برای رمزگشایی منابع انگلیسی و بازسازی نظام آموزشی به همراهی شما چشم دوخته است.", victory: "دانشمند سوم، یعنی ابوعلی سینا، در همدان و اصفهان پس از کمک‌های ارزشمند شما به رفیع‌ترین درجات حکمت و طب رسید، نظام آموزشی ایران را احیا کرد و نام ایران را در جهان بلندآوازه ساخت!" },
+  { place: "دینور کرمانشاه", crisis: "ابوحنیفه دینوری در دینور کرمانشاه با خشکسالی شدید و آفت مزارع روبه‌رو شده است. با حل بحران‌های انگلیسی کشاورزی، به او کمک کنید تا امنیت غذایی کشور حفظ شود.", victory: "دانشمند چهارم، یعنی ابوحنیفه دینوری، در دینور کرمانشاه پس از کمک‌های شما به بالاترین درجات علم زراعت رسید، کشاورزی علمی را پایه‌گذاری کرد و ایران را از قحطی نجات داد!" },
+  { place: "خوارزم و غزنه", crisis: "ابوریحان بیرونی در خوارزم با اختلال در آزمایشگاه‌های پژوهشی و داده‌های علمی بین‌المللی روبه‌رو شده است. همراه او شوید تا پژوهش و فناوری دوباره به حرکت درآید.", victory: "دانشمند پنجم، یعنی ابوریحان بیرونی، در خوارزم و غزنه پس از کمک‌های شما به قلهٔ پژوهش و اخترشناسی رسید، اندازه‌گیری‌های دقیق جهانی را ثبت کرد و پرچم علم ایران را برافراشت!" },
+  { place: "توس و آزمایشگاه کیمیا", crisis: "جابر بن حیان در آزمایشگاه کیمیا با بحران افت منابع انرژی و نیاز به فرمول‌های نوین روبه‌رو شده است. با تصمیم‌های درست انگلیسی به او در مهار بحران انرژی یاری برسانید.", victory: "دانشمند ششم، یعنی جابر بن حیان، در توس پس از کمک‌های شما به عنوان پدر شیمی به بلندترین درجات علمی رسید و روشنایی و پایداری انرژی را به سراسر ایران بازگرداند!" },
+  { place: "نظامیهٔ نیشابور و اصفهان", crisis: "نظام‌الملک در نظامیهٔ نیشابور و اصفهان با آشفتگی اقتصادی و بحران مدیریت منابع روبه‌رو شده است. برای تحلیل مکاتبات و طرح‌های اقتصادی به زبان انگلیسی به او کمک کنید.", victory: "اندیشمند هفتم، یعنی نظام‌الملک، در نیشابور و اصفهان پس از کمک‌های شما به والاترین جایگاه تدبیر و کشورداری رسید، اقتصاد را سامان داد و ثبات را به ایران بازگرداند!" },
+  { place: "کارگاه مهندسی پرواز", crisis: "عباس بن فرناس در کارگاه مهندسی پرواز با بحران ایمنی مسیرهای حمل‌ونقل و ناوبری هوایی روبه‌رو شده است. با حل سناریوهای انگلیسی به او کمک کنید مسیرها را ایمن کند.", victory: "پیشگام هشتم، یعنی عباس بن فرناس، در کارگاه مهندسی پرواز پس از کمک‌های شما به بالاترین مدارج نوآوری رسید، شبکهٔ حمل‌ونقل را نجات داد و افق‌های تازه‌ای پیش روی ایران گشود!" },
+  { place: "کاروان‌سراهای جادهٔ ابریشم ایران", crisis: "ابن‌بطوطه در مسیر کاروان‌سراهای جادهٔ ابریشم با بحران اطلاع‌رسانی و راهنمایی گردشگران بین‌المللی روبه‌رو شده است. همراه او باشید تا چهرهٔ واقعی ایران به جهان معرفی شود.", victory: "جهانگرد نهم، یعنی ابن‌بطوطه، در جادهٔ ابریشم ایران پس از کمک‌های شما سفرنامهٔ ماندگارش را کامل کرد، به شهرت جهانی رسید و ایران را به امن‌ترین مقصد گردشگری تبدیل کرد!" },
+  { place: "نیشابور خراسان", crisis: "حکیم عمر خیام در نیشابور با بحران معماری ناپایدار و برنامه‌ریزی شهری روبه‌رو شده است. با درک دقیق متون انگلیسی، او را در طراحی شهرهای امن و ماندگار همراهی کنید.", victory: "حکیم دهم، یعنی عمر خیام، در نیشابور پس از کمک‌های شما به عالی‌ترین درجات ریاضی، نجوم و معماری رسید، تقویم و شهرسازی دقیق را بنیان نهاد و شکوه ایران را حفظ کرد!" },
+  { place: "اصفهان و مادی‌های زاینده‌رود", crisis: "شیخ بهایی در اصفهان با بحران کم‌آبی و آسیب به شبکهٔ توزیع آب روبه‌رو شده است. با حل گام‌به‌گام چالش‌های انگلیسی محیط‌زیست، او را در نجات منابع آبی یاری دهید.", victory: "دانشمند یازدهم، یعنی شیخ بهایی، در اصفهان پس از کمک‌های شما به بلندترین درجات مهندسی آب و معماری رسید، شبکهٔ پایدار آبرسانی را احیا کرد و طبیعت ایران را نجات داد!" },
+  { place: "رصدخانهٔ مراغه", crisis: "خواجه نصیرالدین طوسی در رصدخانهٔ مراغه با خطای محاسبات مداری و اختلال رصد فضایی روبه‌رو شده است. همراه او شوید تا دقت علمی رصدخانه بازگردد.", victory: "دانشمند دوازدهم، یعنی خواجه نصیرالدین طوسی، در رصدخانهٔ مراغه پس از کمک‌های شما به قلهٔ نجوم و هوافضا رسید، زیج ایلخانی را تکمیل کرد و ایران را قطب دانش فضایی ساخت!" },
+  { place: "دارالحکمه و خوارزم", crisis: "محمد بن موسی خوارزمی با حملهٔ سایبری و نفوذ به الگوریتم‌های حیاتی کشور روبه‌رو شده است. با تسلط بر اصطلاحات انگلیسی امنیت، به او در سد کردن نفوذگران کمک کنید.", victory: "دانشمند سیزدهم، یعنی خوارزمی، پس از کمک‌های هوشمندانهٔ شما به جایگاه پدر الگوریتم و امنیت دیجیتال رسید، سپر سایبری کشور را کامل کرد و زیرساخت ایران را نجات داد!" },
+  { place: "شیراز", crisis: "سعدی شیرازی در شیراز با موج اخبار جعلی و بحران اعتماد در رسانه‌ها روبه‌رو شده است. با مهارت زبان انگلیسی به او کمک کنید تا صدای حقیقت و سخن شفاف شنیده شود.", victory: "استاد چهاردهم، یعنی سعدی شیرازی، در شیراز پس از کمک‌های شما به والاترین جایگاه سخنوری و رسانه رسید، اعتماد عمومی را بازگرداند و نام ایران را با حکمت پیوند زد!" },
+  { place: "مدرسهٔ صنایع مستظرفهٔ تهران", crisis: "کمال‌الملک در تهران با بحران فراموشی میراث فرهنگی و آسیب به آثار هنری روبه‌رو شده است. با حل چالش‌های انگلیسی، او را در صیانت از هنر ایران یاری کنید.", victory: "استاد پانزدهم، یعنی کمال‌الملک، در تهران پس از کمک‌های شما به قلهٔ هنرهای تجسمی رسید، مکتب ماندگار هنر را حفظ کرد و گنجینهٔ فرهنگی ایران را نجات داد!" },
+  { place: "گرگان و خوارزم", crisis: "اسماعیل جرجانی در گرگان با بحران کم‌تحرکی و افت تندرستی جامعه روبه‌رو شده است. همراه او شوید تا برنامه‌های علمی ورزش و سلامت به زبان انگلیسی اجرا شوند.", victory: "پزشک شانزدهم، یعنی اسماعیل جرجانی، در گرگان پس از کمک‌های شما به بالاترین درجات طب پیشگیری رسید، دانشنامهٔ سلامت را تکمیل کرد و تندرستی را به ایران هدیه داد!" },
+  { place: "تالار حکمت و عدالت", crisis: "ابونصر فارابی با بحران ابهام در قراردادهای بین‌المللی و چالش‌های حقوقی روبه‌رو شده است. با تحلیل دقیق متون انگلیسی، او را در برقراری عدالت یاری رسانید.", victory: "فیلسوف هفدهم، یعنی ابونصر فارابی، در تالار حکمت پس از کمک‌های شما به عنوان معلم ثانی به عالی‌ترین درجات حقوق و فلسفه رسید و عدالت و قانون را در ایران استوار کرد!" },
+  { place: "بنادر خلیج فارس و دریای عمان", crisis: "احمد بن ماجد در بنادر خلیج فارس با طوفان دریایی و اختلال در مسیر کشتی‌ها روبه‌رو شده است. با راهنمایی دقیق انگلیسی به او کمک کنید ناوگان دریایی را به ساحل امن برساند.", victory: "دریانورد هجدهم، یعنی احمد بن ماجد، در بنادر خلیج فارس پس از کمک‌های شما به اوج مهارت ناوبری رسید، مسیرهای تجاری را ایمن کرد و بنادر ایران را نجات داد!" },
+  { place: "مرکز مدیریت بحران تهران", crisis: "مریم میرزاخانی در مرکز مدیریت بحران تهران با زلزله و پیچیدگی مسیرهای امدادرسانی روبه‌رو شده است. با تحلیل سریع پیام‌های انگلیسی، او را در هدایت تیم‌های نجات همراهی کنید.", victory: "دانشمند نوزدهم، یعنی مریم میرزاخانی، در تهران پس از کمک‌های شما به درخشان‌ترین درجات مدلسازی و ریاضیات رسید، عملیات امداد را با دقت بی‌نظیر هدایت کرد و جان هزاران ایرانی را نجات داد!" },
+  { place: "کاشان", crisis: "غیاث‌الدین جمشید کاشانی در کاشان با بحران توقف خطوط صنعتی و خطای محاسبات مهندسی روبه‌رو شده است. آخرین گام را در کنار او بردارید تا صنعت کشور به اوج برسد.", victory: "دانشمند بیستم، یعنی غیاث‌الدین جمشید کاشانی، در کاشان پس از کمک‌های شما به قلهٔ ریاضیات مهندسی رسید، صنعت و معدن را شکوفا کرد و مأموریت بزرگ نجات ایران را با افتخار به پایان رساند!" }
+];
+
+const BG_STORY_ACTS = [
+  { act: 1, range: [0, 4], title: "پردهٔ اول: بیداری دروازه‌های ایفا لند", desc: "طوفان فراموشی ارتباط میان تالارهای نخستین را قطع کرده است. با گشودن ۵ بخش اول و همراهی استادان پیشگام، پیوند اولیهٔ سرزمین را بازسازی کنید." },
+  { act: 2, range: [5, 9], title: "پردهٔ دوم: گذر از بحران‌های میانی", desc: "دروازه‌های اولیه باز شدند، اما قلب علمی ایفا لند هنوز در خاموشی است. در ۵ فصل میانی باید با دقت زبانی بیشتر، شبکه‌های دانش را دوباره روشن کنید." },
+  { act: 3, range: [10, 14], title: "پردهٔ سوم: نبرد در تالارهای پیچیده", desc: "اکنون به مناطق حساس و تخصصی سرزمین رسیده‌اید. هر تصمیم درست در این ۵ فصل، مسیر نهایی به سوی ارگ مرکزی ایفا لند را هموار می‌کند." },
+  { act: 4, range: [15, 19], title: "پردهٔ چهارم: فتح نهایی و احیای ایفا لند", desc: "آخرین ۵ تالار سرنوشت کل سرزمین را رقم می‌زنند. با حل بحران‌های پایانی، نور دانش و زبان برای همیشه در سراسر ایفا لند پایدار می‌شود." }
+];
+function bgUnlockedIdx(g){
+  for(let i = 0; i < BIG_CH.length; i++){
+    if((g.st[i] || 0) < bgChLen(i)) return i;
+  }
+  return BIG_CH.length - 1;
+}
+function bgStoryAct(idx){
+  return BG_STORY_ACTS.find(a => idx >= a.range[0] && idx <= a.range[1]) || BG_STORY_ACTS[0];
+}
+function bgStepTrackHTML(st, chLen){
+  const start = Math.max(0, st - 2);
+  const end = Math.min(chLen - 1, start + 6);
+  let items = "";
+  for(let i = start; i <= end; i++){
+    const cls = i < st ? "done" : (i === st ? "cur" : "locked");
+    const label = i < st ? ico("check", 12) : (i === st ? faNum(i + 1) : ico("lock", 11));
+    items += `<span class="bg-step-dot ${cls}" title="مرحله ${faNum(i + 1)}">${label}</span>`;
+    if(i < end) items += `<span class="bg-step-line${i < st ? " done" : ""}"></span>`;
+  }
+  return `<div class="bg-step-track" aria-label="پیشرفت مرحله‌به‌مرحله">${items}</div>`;
+}
 function renderBigGame(chRaw){
   const p=Store.prog(); if(!p){ location.replace("login.html"); return; }
   let ch=(chRaw===undefined||chRaw===null||chRaw==="")?null:+chRaw;
@@ -3266,18 +3360,21 @@ function renderBigGame(chRaw){
       </a>`;
     }).join("");
     const totalMissions = BIG_CH.reduce((sum,_,i) => sum + bgChLen(i), 0);
-    const activeIdx = Math.max(0, BIG_CH.findIndex((_,i) => (g.st[i]||0) < bgChLen(i)));
+    const activeIdx = bgUnlockedIdx(g);
+    const storyAct = bgStoryAct(activeIdx);
     const mapNodes = BIG_CH.map((c,i) => {
-      const chLen = bgChLen(i), st = g.st[i]||0, done = st >= chLen, cur = i === activeIdx && !done;
-      return `<a class="bgm-pin${done?" done":""}${cur?" cur":""}" href="#/big/${i}" title="${esc(c.fa)} (${esc(c.en)})">
-        <span class="bgm-pin-badge">${faNum(i+1)}</span>
+      const chLen = bgChLen(i), st = g.st[i]||0, done = st >= chLen, cur = i === activeIdx && !done, isLocked = i > activeIdx;
+      const tag = isLocked ? "div" : "a";
+      const hrefAttr = isLocked ? ` data-locked-ch="${i}" tabindex="0" role="button"` : ` href="#/big/${i}"`;
+      return `<${tag} class="bgm-pin${done?" done":""}${cur?" cur":""}${isLocked?" locked":""}"${hrefAttr} title="${isLocked ? `ابتدا فصل ${faNum(i)} را کامل کنید` : `${esc(c.fa)} (${esc(c.en)})`}">
+        <span class="bgm-pin-badge">${isLocked ? ico("lock",11) : faNum(i+1)}</span>
         <span class="bgm-pin-ring">
           <img class="bgm-av" src="${c.img}" alt="${esc(c.fa)}" width="44" height="44" loading="lazy" decoding="async">
         </span>
         <b class="bgm-title">${esc(c.fa)}</b>
         <small class="bgm-sub">${esc(BIG_FIG[i].fa)}</small>
-        <span class="bgm-prog">${done ? ico("check",12)+" فتح شد" : `${faNum(st)}/${faNum(chLen)}`}</span>
-      </a>`;
+        <span class="bgm-prog">${done ? ico("check",12)+" فتح شد" : (isLocked ? ico("lock",11)+" قفل" : `${faNum(st)}/${faNum(chLen)}`)}</span>
+      </${tag}>`;
     }).join("");
     panelMount("big", `<div class="container" style="padding-top:34px">
       <div class="app-head"><div style="display:flex;gap:12px;align-items:center">
@@ -3290,18 +3387,35 @@ function renderBigGame(chRaw){
           ${(g.streak|0)>=2?`<span class="bg-tok">${ico("spark",15)} زنجیرهٔ برد: <b>${faNum(g.streak)}</b></span>`:""}
           ${locked?`<span class="bg-tok bg-lockchip">${ico("clock",15)} پاسخ بعدی: <b class="bg-cd">${bgMMSS(lock)}</b></span>`:""}
         </div></div>
+      <section class="card bg-story-card">
+        <div class="bg-story-top">
+          <span class="bg-intro-badge">${ico("book",13)} داستان سرزمین ایفا لند · ${storyAct.title}</span>
+          <span class="chip">فصل ${faNum(activeIdx+1)} از ${faNum(BIG_CH.length)}</span>
+        </div>
+        <h3>مأموریت نجات سرزمین زبان و دانش</h3>
+        <p>${storyAct.desc}</p>
+        <div class="bg-story-cur">
+          <div>${ico("compass",15)} <b>مأموریت فعلی (فصل ${faNum(activeIdx+1)}):</b> کمک به <b>${esc(BIG_FIG[activeIdx].fa)}</b> در <b>${esc(BG_FIG_STORY[activeIdx].place)}</b> (${faNum(g.st[activeIdx]||0)} از ${faNum(bgChLen(activeIdx))} مرحله)</div>
+          <p class="bg-story-crisis">${esc(BG_FIG_STORY[activeIdx].crisis)}</p>
+        </div>
+        ${(()=>{
+          const rescued = BIG_FIG.map((f,i)=>({f,i,s:BG_FIG_STORY[i]})).filter(x=>(g.st[x.i]||0)>=bgChLen(x.i));
+          if(!rescued.length) return "";
+          return `<details class="bg-chronicle"><summary>${ico("trophy",14)} <b>تاریخچهٔ نجات ایران (${faNum(rescued.length)} دانشمند نجات‌یافته)</b></summary>
+            <ul class="bg-chron-list">${rescued.map(x=>`<li><b>فصل ${faNum(x.i+1)} · ${esc(x.f.fa)} (${esc(x.s.place)}):</b> ${esc(x.s.victory)}</li>`).join("")}</ul>
+          </details>`;
+        })()}
+      </section>
+      ${bgCipherVaultHTML(g)}
       <div class="bg-rules">${ico("info",15)} هر نوبت ۲ انتخاب مجاز دارید · در صورت خطا در هر دو انتخاب، مرحله ۳۰ دقیقه قفل می‌شود · حل هر مرحله ۲+ توکن · آزمون پنل ۵+ توکن · هر پیام دستیار ۱− توکن</div>
       ${(()=>{
         const rk = bgRankInfo(g.won||0);
         const rPct = rk.next ? Math.min(100, Math.round((((g.won||0) - rk.prev) / Math.max(1, rk.next - rk.prev)) * 100)) : 100;
-        const openIdxs = BIG_CH.map((_,i)=>i).filter(i=>(g.st[i]||0)<bgChLen(i));
-        const randIdx = openIdxs.length ? openIdxs[Math.floor(Math.random()*openIdxs.length)] : 0;
         return `<section class="card bg-rank-strip">
           <div class="bgr-top">
             <div><b>${ico(rk.icon,16)} رتبهٔ فعلی: ${rk.title}</b><span>${rk.next ? `${faNum(rk.next - (g.won||0))} بحران تا رتبهٔ بعدی` : "بالاترین رتبهٔ ایفا لند"}</span></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a class="btn btn-ghost btn-sm" href="#/big/${randIdx}">${ico("spark",14)} مأموریت تصادفی</a>
-              <a class="btn btn-primary btn-sm" href="#/big/${activeIdx}">${ico("play",14)} ادامهٔ عملیات (${esc(BIG_CH[activeIdx].fa)})</a>
+              <a class="btn btn-primary btn-sm" href="#/big/${activeIdx}">${ico("play",14)} ${(g.st[activeIdx]||0)>0 ? "ادامهٔ بخش" : "شروع از بخش"} ${faNum(activeIdx+1)} (${esc(BIG_CH[activeIdx].fa)})</a>
             </div>
           </div>
           <div class="bgz-stab-bar"><i style="width:${rPct}%"></i></div>
@@ -3309,7 +3423,7 @@ function renderBigGame(chRaw){
       })()}
       <section class="card bg-map-card" aria-label="نقشه بخش‌های ایفا لند">
         <div class="bgm-head">
-          <div><b>${ico("compass",18)} نقشهٔ سرزمین ایفا لند (${faNum(BIG_CH.length)} بخش)</b><span>برای ورود به عملیات حل بحران هر منطقه، بخش مورد نظر را روی نقشه انتخاب کنید</span></div>
+          <div><b>${ico("compass",18)} نقشهٔ سرزمین ایفا لند (${faNum(BIG_CH.length)} بخش)</b><span>مسیر داستانی مرحله‌به‌مرحله است: با تکمیل هر فصل، فصل بعدی به‌صورت خودکار باز می‌شود</span></div>
           <span class="chip">${faNum(Math.round(((g.won||0)/Math.max(1,totalMissions))*100))}٪ نقشه تکمیل شده</span>
         </div>
         <div class="bg-map-bar">
@@ -3323,7 +3437,6 @@ function renderBigGame(chRaw){
         </div>
         <div class="bgm-grid20" id="bgMapGrid">${mapNodes}</div>
       </section>
-      <div class="bgc-grid" id="bgCardGrid">${cards}</div>
     </div>`);
     const applyMapFilter = () => {
       const q = (BGMapQuery||"").trim().toLowerCase();
@@ -3346,6 +3459,8 @@ function renderBigGame(chRaw){
       $$("#bgMapTabs button").forEach(x=>x.classList.toggle("on", x===b));
       applyMapFilter();
     });
+    $$("[data-locked-ch]").forEach(el => el.onclick = () => toast(`برای باز شدن این فصل، ابتدا فصل ${faNum(+el.dataset.lockedCh)} را کامل کنید`, "err"));
+    const cSay = $("#bgCipherSay"); if(cSay) cSay.onclick = () => speak(BG_CIPHER_SENTENCE, .88);
     const msIn = $("#bgMapSearch");
     if(msIn) msIn.oninput = () => { BGMapQuery = msIn.value; applyMapFilter(); };
     applyMapFilter();
@@ -3353,6 +3468,12 @@ function renderBigGame(chRaw){
     return;
   }
 
+  const unlockedMax = bgUnlockedIdx(g);
+  if(ch > unlockedMax){
+    toast(`ابتدا باید فصل ${faNum(unlockedMax + 1)} (${BIG_CH[unlockedMax].fa}) را کامل کنید`, "err");
+    location.replace("#/big");
+    return;
+  }
   const chd=BIG_CH[ch];
   const figd=BIG_FIG[ch]||BIG_FIG[0];
   const chLen=bgChLen(ch);
@@ -3367,7 +3488,9 @@ function renderBigGame(chRaw){
         ${lock>0?`<span class="bg-tok bg-lockchip">${ico("clock",15)} <b class="bg-cd">${bgMMSS(lock)}</b></span>`:""}
       </div>
     </div>
-    <div class="bg-prog"><i style="width:${pct}%"></i></div>`;
+    <div class="bg-prog"><i style="width:${pct}%"></i></div>
+    ${bgStepTrackHTML(st, chLen)}
+    ${st < chLen ? `<div class="bg-live-story">${ico("user",14)} <span>در حال کمک به <b>${esc(figd.fa)}</b> در <b>${esc(BG_FIG_STORY[ch].place)}</b> — ${esc(BG_FIG_STORY[ch].crisis)}</span></div>` : ""}`;
 
   if(!BGIntroSeen[ch] && st===0){
     panelMount("big", `<div class="container" style="padding-top:34px">${head}
@@ -3377,6 +3500,10 @@ function renderBigGame(chRaw){
         <h2>${figd.fa} <span class="en">${figd.en}</span></h2>
         <div class="bg-intro-role">${ico("user",14)} ${figd.role} · ${ico("book",14)} ${figd.work}</div>
         <p class="bg-intro-bio">${figd.bio}</p>
+        <div class="bg-ch-story">
+          <div class="bg-ch-place">${ico("compass",14)} <b>مکان رویداد:</b> ${esc(BG_FIG_STORY[ch].place)} · دانشمند ${BG_ORD[ch]||faNum(ch+1)}</div>
+          <p style="margin:6px 0 0"><b>${ico("warn",14)} بحران پیش‌رو:</b> ${esc(BG_FIG_STORY[ch].crisis)}</p>
+        </div>
         <div class="bg-intro-actions">
           <button class="btn btn-primary btn-lg" id="bgStartBtn">شروع عملیات حل بحران ${ico("arrow",18)}</button>
         </div>
@@ -3390,9 +3517,17 @@ function renderBigGame(chRaw){
   if(st>=chLen){
     panelMount("big", `<div class="container" style="padding-top:34px">${head}
       <div class="bg-done"><div class="big">${ico("trophy",56)}</div>
-        <h2>این فصل تمام شد!</h2>
-        <p class="muted">هر ${faNum(chLen)} مرحلهٔ «${chd.en}» را با موفقیت گذراندید.</p>
-        <div class="center mt-3"><a class="btn btn-primary" href="#/big">بازگشت به فصل‌ها ${ico("arrow",16)}</a></div>
+        <h2>پیروزی در فصل ${faNum(ch+1)} — ${esc(figd.fa)} موفق شد!</h2>
+        <div class="bg-victory-story">
+          <div class="bg-vs-head"><img src="${figd.img}" alt="${esc(figd.fa)}" width="48" height="48"><div><b>${esc(figd.fa)}</b><small>${ico("compass",12)} ${esc(BG_FIG_STORY[ch].place)}</small></div></div>
+          <p>${esc(BG_FIG_STORY[ch].victory)}</p>
+        </div>
+        <div class="bg-letter-drop">
+          <span>${ico("spark",15)} حرف رمزدار فصل ${faNum(ch+1)} کشف شد:</span>
+          <b class="bg-drop-char" dir="ltr">${BG_CIPHER_LETTERS[ch] || "★"}</b>
+          <small>${ch+1 >= BIG_CH.length ? `همهٔ ۲۰ حرف کامل شد! جملهٔ نهایی: «${BG_CIPHER_SENTENCE}» (${BG_CIPHER_FA})` : `${faNum(ch+1)} از ${faNum(BG_CIPHER_LETTERS.length)} حرف رمز به لوح ایفا لند اضافه شد.`}</small>
+        </div>
+        <div class="center mt-3" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${ch+1 < BIG_CH.length ? `<a class="btn btn-primary" href="#/big/${ch+1}">ورود به فصل بعدی (${esc(BIG_CH[ch+1].fa)}) ${ico("arrow",16)}</a>` : ""}<a class="btn btn-ghost" href="#/big">بازگشت به نقشهٔ داستان</a></div>
       </div></div>`);
     bgStartTick();
     return;
@@ -3902,10 +4037,10 @@ function renderPlaceResult(){
 
 /* ---------- PANEL ---------- */
 const PANEL_TABS=[
-  ["home","chart","نمای کلی","Overview"],["lessons","book","درس‌های من","My Lessons"],["big","trophy","ایفا لند","E FA Land"],
-  ["grammar","puzzle","راهنمای گرامر","Grammar Guide"],["tests","doc","آزمون‌ها","Tests"],
+  ["home","chart","نمای کلی","Overview"],["path","compass","مسیر یادگیری","Learning Path"],["lessons","book","درس‌های من","My Lessons"],["big","trophy","ایفا لند","E FA Land"],
+  ["placement","compass","تعیین سطح","Placement"],["grammar","puzzle","راهنمای گرامر","Grammar Guide"],["tests","doc","آزمون‌ها","Tests"],
   ["tools","toolbox","ابزارها","Tools"],["ai","bot","دستیار AI","AI Assistant"],
-  ["achievements","medal","دستاوردها","Achievements"],["settings","gear","تنظیمات","Settings"]
+  ["achievements","medal","دستاوردها","Achievements"],["terms","shield","قوانین و مقررات","Terms & Rules"],["settings","gear","تنظیمات","Settings"]
 ];
 function panelMount(activeTab, html){
   $("#view").innerHTML = `<div class="app-shell">${sideHTML(activeTab)}<div class="app-main" id="pnl">${html}</div></div>`;
@@ -3918,7 +4053,7 @@ function sideHTML(active){
   return `<aside class="side">
     <div class="side-user"><div class="av">${esc(u.name[0]||"ا")}</div>
       <div><b>${esc(u.name)}</b><span dir="ltr">@${esc(u.username||"")}</span></div></div>
-    <nav aria-label="${LT("منوی پنل","Panel menu")}">${PANEL_TABS.map(([id,ic,t,tEn])=>`<a href="#/panel${id==="home"?"":"/"+id}" class="${active===id?"on":""}"${active===id?' aria-current="page"':""}>${ico(ic,18)}<span>${LT(t,tEn)}</span></a>`).join("")}</nav>
+    <nav aria-label="${LT("منوی پنل","Panel menu")}">${PANEL_TABS.map(([id,ic,t,tEn])=>{const extra=(id==="placement"&&p.placement)?` (${DATA.levelName(p.placement.lv)})`:"";return `<a href="#/panel${id==="home"?"":"/"+id}" class="${active===id?"on":""}"${active===id?' aria-current="page"':""}>${ico(ic,18)}<span>${LT(t,tEn)}${extra}</span></a>`;}).join("")}</nav>
     <div class="side-term tt${ctT.g}">
       <small>${LT("ترم جاری","Current term")}</small>
       <b class="word">${ctT.name}</b>
@@ -3927,7 +4062,7 @@ function sideHTML(active){
         <span title="${LT("استریک","Streak")}">${ico("flame",14)} ${nm(p.streak)} ${LT("روز","d")}</span>
       </div>
     </div>
-    ${p.placement?"":`<a class="btn btn-soft btn-sm" href="#/placement" style="width:100%;margin-top:10px">${ico("compass",16)} ${LT("تعیین سطح","Placement")}</a>`}
+
   </aside>`;
 }
 function renderPanel(tab){
@@ -3936,10 +4071,12 @@ function renderPanel(tab){
   if(tab==="grammar"){ location.replace("#/grammar"); return }
   if(tab==="big"){ location.replace("#/big"); return }
   if(tab==="ai"){ location.replace("#/ai"); return }
-  const views={home:panelHome,tests:panelTests,games:panelGames,achievements:panelAch,settings:panelSettings};
+  if(tab==="placement"){ location.replace("#/placement"); return }
+  const views={home:panelHome,path:panelPath,tests:panelTests,games:panelGames,achievements:panelAch,terms:()=>termsContentHTML(true),settings:panelSettings};
   const fn=views[tab]||panelHome;
   $("#view").innerHTML=`<div class="app-shell">${sideHTML(tab)}<div class="app-main" id="pnl">${fn()}</div></div>`;
   if(tab==="home") bindPanelHome();
+  if(tab==="path") bindPanelPath();
   if(tab==="settings") bindSettings();
   if(tab==="tests") bindWritingJudge();
 }
@@ -3949,6 +4086,75 @@ function greet(){
   const en=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
   return LT(fa,en)+" "+ico(h<18?"sun":"moon",20);
 }
+function panelPath(){
+  const p = Store.prog();
+  const doneSet = new Set(p.done || []);
+  const ctId = currentTermId();
+  const totalLessons = DATA.lessons.length;
+  const totalDone = DATA.lessons.filter(l => doneSet.has(l.id)).length;
+  const totalPct = totalLessons ? Math.round((totalDone / totalLessons) * 100) : 0;
+  const doneTermIdxs = [];
+  DATA.terms.forEach((t, idx) => {
+    const tls = DATA.lessons.filter(l => DATA.lessonTerm(l) === t.id);
+    if(tls.length && tls.every(l => doneSet.has(l.id))) doneTermIdxs.push(idx);
+  });
+  const curIdx = Math.max(0, DATA.terms.findIndex(t => t.id === ctId));
+  const groups = [
+    {g:1, fa:"طبقهٔ اول · مقدماتی (A0 – A1)", sub:"ساخت پایهٔ محکم برای مکالمه، واژگان و گرامر روزمره"},
+    {g:2, fa:"طبقهٔ دوم · متوسط (A2 – B1)", sub:"روان‌سازی مکالمه، زمان‌های کاربردی و درک مطلب مستقل"},
+    {g:3, fa:"طبقهٔ سوم · پیشرفته (B2)", sub:"تسلط بر ساختارهای پیچیده، نگارش حرفه‌ای و بحث‌های تحلیلی"},
+    {g:4, fa:"طبقهٔ چهارم · تخصصی (C1 – C2)", sub:"مهارت آکادمیک، آیلتس/تافل و تسلط کامل نزدیک به بومی"}
+  ];
+  const tiersHTML = groups.map(gr => {
+    const gTerms = DATA.terms.filter(t => t.g === gr.g);
+    const cards = gTerms.map(t => {
+      const tls = DATA.lessons.filter(l => DATA.lessonTerm(l) === t.id);
+      const d = tls.filter(l => doneSet.has(l.id)).length;
+      const pct = tls.length ? Math.round((d / tls.length) * 100) : 0;
+      const isDone = tls.length > 0 && d === tls.length;
+      const isCur = t.id === ctId;
+      const badge = isDone ? `<span class="lp-badge done">${ico("check",12)} تکمیل شد</span>`
+                  : (isCur ? `<span class="lp-badge cur">ترم فعلی شما</span>` : `<span class="lp-badge">${t.levels}</span>`);
+      return `<div class="card lp-term tt${t.g}${isCur?" is-cur":""}${isDone?" is-done":""}">
+        <div class="lp-term-top">
+          <div><small>ترم ${faNum(t.no)} · ${t.levels}</small><b class="word">${t.name}</b></div>
+          ${badge}
+        </div>
+        <div class="lp-prog-row"><span>${faNum(d)} از ${faNum(tls.length)} درس</span><b>${faNum(pct)}٪</b></div>
+        <div class="bgz-stab-bar"><i style="width:${pct}%"></i></div>
+        <div class="lp-term-act">
+          <button type="button" class="btn btn-primary btn-sm" data-open-term="${t.id}">${ico("book",14)} ورود به درس‌ها</button>
+          <a class="btn btn-ghost btn-sm" href="#/termtest/${t.id}">${ico("doc",14)} آزمون ترم</a>
+        </div>
+      </div>`;
+    }).join("");
+    return `<section class="lp-tier tt${gr.g}">
+      <div class="lp-tier-head"><h3>${gr.fa}</h3><p>${gr.sub}</p></div>
+      <div class="lp-grid">${cards}</div>
+    </section>`;
+  }).join("");
+
+  return `<div class="app-head">
+      <div><h1>${ico("compass",24)} مسیر یادگیری ایفا (${faNum(DATA.terms.length)} ترم)</h1>
+      <p>نقشهٔ کامل پیشرفت شما از پایه تا تسلط کامل — پیشرفت کل: <b>${faNum(totalDone)}</b> از <b>${faNum(totalLessons)}</b> درس (${faNum(totalPct)}٪)</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-ghost btn-sm" href="#/placement">${ico("compass",15)} تعیین سطح</a>
+        <a class="btn btn-primary btn-sm" href="#/lessons">${ico("play",15)} ادامهٔ درس بعدی</a>
+      </div>
+    </div>
+    ${typeof ascentHTML === "function" ? `<section class="card lp-ascent">${ascentHTML({current:curIdx, done:doneTermIdxs, labels:true, caption:"مسیر صعود ۱۶ ترم ایفا"})}</section>` : ""}
+    <div class="lp-tiers">${tiersHTML}</div>`;
+}
+function bindPanelPath(){
+  $$("[data-open-term]").forEach(btn => {
+    btn.onclick = () => {
+      LessonTerm = +btn.dataset.openTerm;
+      LessonFilter = "all";
+      location.hash = "#/lessons";
+    };
+  });
+}
+
 function panelHome(){
   const u=Store.user(), p=Store.prog();
   const nm=x=>contentLang()==="en"?String(x):faNum(x);
@@ -4229,7 +4435,7 @@ function currentTermLevels(){
   return String(t && t.levels || "A0").split(/[–-]/).map(s => s.trim()).filter(Boolean);
 }
 function userAllowedTermIds(){
-  return [currentTermId()];
+  return DATA.terms.map(t => t.id);
 }
 function renderLessons(){
   const p=Store.prog();
@@ -4245,7 +4451,7 @@ function renderLessons(){
   panelMount("lessons", `<div class="container" style="padding-top:34px">
     <div class="app-head">
       <div><h1>${ico("book",22)} برنامهٔ درسی اختصاصی شما</h1>
-        <p>${p.placement?`سطح فعلی شما <b>${DATA.levelName(p.placement.lv)}</b> و ترم فعال شما «${(DATA.terms.find(t=>t.id===ct)||DATA.terms[0]).name}» است. تنها محتوای درسی خودتان نمایش داده می‌شود.`:`در این بخش تنها درس‌های ترم اختصاصی شما نمایش داده می‌شود؛ با تعیین سطح می‌توانید دقیقاً از سطح خودتان شروع کنید.`}</p></div>
+        <p>${p.placement?`سطح فعلی شما <b>${DATA.levelName(p.placement.lv)}</b> و ترم پیشنهادی شما «${(DATA.terms.find(t=>t.id===ct)||DATA.terms[0]).name}» است. دسترسی کامل به همهٔ ${faNum(DATA.terms.length)} ترم و ${faNum(DATA.lessons.length)} درس برای شما باز است.`:`دسترسی کامل به همهٔ ${faNum(DATA.terms.length)} ترم و ${faNum(DATA.lessons.length)} درس آموزشی باز است؛ با تعیین سطح می‌توانید دقیقاً از ترم متناسب با خودتان شروع کنید.`}</p></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn btn-ghost btn-sm" href="#/grammar">${ico("puzzle",16)} کتاب گرامر</a>
         <a class="btn btn-soft btn-sm" href="#/termtest/${activeTermObj.id}">${ico("doc",16)} آزمون این ترم</a>
@@ -4315,8 +4521,24 @@ function renderPlayer(id){
   const dots=lesson.steps.map((_,i)=>`<i class="${i<P.step?"ok":i===P.step?"on":""}"></i>`).join("");
 
   let body="";
-  if(step.t==="theory"||step.t==="end") body=`<div class="step-body">${step.body}</div>`;
-  else if(step.t==="examples") body=`<div class="ex-list">${step.items.map(e=>`<div class="ex"><span class="en" dir="ltr">${esc(e.en)}</span><span class="fa">${esc(e.fa)}</span></div>`).join("")}</div>`;
+  if(step.t==="theory") body=`<div class="step-body">${step.body}</div>`;
+  else if(step.t==="end"){
+    const exStep = lesson.steps.find(s=>s.t==="examples");
+    const relG = (DATA.grammarGuide||[]).filter(g=>g.lv===lesson.level).slice(0,2);
+    body=`<div class="step-body">${step.body}</div>
+      <div class="lesson-extra">
+        ${exStep && exStep.items && exStep.items.length ? `<div class="lex-box"><h4>${ico("speaker",16)} مرور صوتی جملات کلیدی این درس</h4>
+          <div class="ex-list">${exStep.items.map(e=>`<div class="ex"><div class="ex-txt"><span class="en" dir="ltr">${esc(e.en)}</span><span class="fa">${esc(e.fa)}</span></div><button type="button" class="icon-btn ex-say" data-say="${esc(e.en)}" title="تلفظ صوتی">${ico("speaker",15)}</button></div>`).join("")}</div></div>` : ""}
+        ${relG.length ? `<div class="lex-box"><h4>${ico("puzzle",16)} نکات گرامری مرتبط با سطح ${DATA.levelName(lesson.level)}</h4>
+          <ul>${relG.map(g=>`<li><b>${esc(g.title)}:</b> ${esc(g.sum)} <span class="muted">(${esc(g.trap)})</span></li>`).join("")}</ul>
+          <a class="btn btn-ghost btn-sm" href="#/grammar">${ico("book",14)} مشاهدهٔ کامل ۳۵ مبحث گرامر</a></div>` : ""}
+        <div class="lex-box lex-ai">
+          <div><b>${ico("bot",16)} تمرین تعاملی با دستیار هوش مصنوعی</b><p class="muted" style="margin:4px 0 0;font-size:13.5px">برای تثبیت کامل این درس، ۲ جمله بسازید و از دستیار ایفا بخواهید آن را بررسی کند.</p></div>
+          <a class="btn btn-primary btn-sm" href="#/ai">${ico("spark",14)} شروع تمرین با AI</a>
+        </div>
+      </div>`;
+  }
+  else if(step.t==="examples") body=`<div class="ex-list">${step.items.map(e=>`<div class="ex"><div class="ex-txt"><span class="en" dir="ltr">${esc(e.en)}</span><span class="fa">${esc(e.fa)}</span></div><button type="button" class="icon-btn ex-say" data-say="${esc(e.en)}" title="شنیدن تلفظ">${ico("speaker",15)}</button></div>`).join("")}</div>`;
   else if(step.t==="quiz"){
     body=`<div class="step-body">${step.qs.map((q,qi)=>{
       const chosen=P.answered[qi];
@@ -4368,6 +4590,7 @@ function renderPlayer(id){
       renderPlayer(id);
     };
   });
+  $$("[data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say,.9));
   $("#prevStep").onclick=()=>{ if(P.step>0){P.step--;renderPlayer(id)} };
   $("#nextStep").onclick=()=>{
     if(!allAnswered)return;
@@ -4389,17 +4612,21 @@ function renderPlayer(id){
 }
 
 /* ---------- GRAMMAR GUIDE ---------- */
+let GGFilter = "all";
 function renderGrammar(){
   const term = currentTermObj();
   const lvs = currentTermLevels();
-  const topics = DATA.grammarGuide.filter(t => lvs.includes(t.lv));
+  const allTopics = DATA.grammarGuide || [];
+  const topics = GGFilter === "all" ? allTopics : (GGFilter === "term" ? allTopics.filter(t => lvs.includes(t.lv)) : allTopics.filter(t => t.lv === GGFilter));
+  const filters = [["all", `همه (${faNum(allTopics.length)})`], ["term", `ترم من (${term.name})`], ["A1","A1"], ["A2","A2"], ["B1","B1"], ["B2","B2"], ["C1","C1"], ["C2","C2"]];
   panelMount("grammar", `<div class="container" style="padding-top:34px">
-    <div class="app-head"><div><h1>${ico("puzzle",24)} ${LT(`گرامر ترم ${term.no} · ${term.name}`,`Term ${term.id} Grammar · ${term.name}`)}</h1>
-      <p>${LT(`${faNum(topics.length)} مبحث گرامری اختصاصی ترم فعلی شما — روی هر کارت بزنید تا قواعد، مثال‌ها و نکات کلیدی باز شود.`, `${topics.length} grammar topics for your current term — tap a card for rules, examples and key notes.`)}</p></div>
+    <div class="app-head"><div><h1>${ico("puzzle",24)} ${LT("راهنمای جامع گرامر ایفا","Complete Grammar Guide")}</h1>
+      <p>${LT(`دسترسی کامل به همهٔ ${faNum(allTopics.length)} مبحث گرامری از پایه تا پیشرفته — روی هر کارت بزنید تا قواعد، مثال‌های صوتی و تله‌های رایج باز شود.`, `Full access to all ${allTopics.length} grammar topics with audio examples and common pitfalls.`)}</p></div>
       <a class="btn btn-ghost btn-sm" href="#/lessons">${ico("back",16)} ${LT("درس‌های من","My Lessons")}</a></div>
+    <div class="ls-cats" style="margin-bottom:18px">${filters.map(([k,lbl])=>`<button type="button" class="pill${GGFilter===k?" on":""}" data-ggf="${k}">${lbl}</button>`).join("")}</div>
     <div class="gg-grid">
       ${topics.map(t=>`<details class="gg-card">
-        <summary><span class="gg-lv" style="background:${DATA.levelColors[t.lv]}22;color:var(--ink2)">${term.name}</span>
+        <summary><span class="gg-lv" style="background:${DATA.levelColors[t.lv]||"#0284c7"}22;color:var(--ink2)">${t.lv}</span>
           <b>${LT(t.title,t.titleEn||t.title)}</b><span class="gg-sum">${t.sum}</span></summary>
         <div class="gg-body">
           <ul class="gg-rules">${t.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
@@ -4409,6 +4636,7 @@ function renderGrammar(){
         </div></details>`).join("")}
     </div></div>`);
   $$("[data-gsay]").forEach(b=>b.onclick=()=>speak(b.dataset.gsay,.9));
+  $$("[data-ggf]").forEach(b=>b.onclick=()=>{ GGFilter = b.dataset.ggf; renderGrammar(); });
 }
 
 /* ---------- PER-TERM EXAM ---------- */
@@ -4431,12 +4659,7 @@ function termFinish(term){
     secondary:"کارنامه",onSecondary:()=>{ TT=null; location.hash="#/panel/tests" }});
 }
 function renderTermTest(tid){
-  const ct = currentTermId();
-  if(+tid !== ct){
-    toast("تنها آزمون ترم فعلی شما در دسترس است","err");
-    location.hash="#/lessons";
-    return;
-  }
+  /* همهٔ آزمون‌های ترم برای یادگیری کامل در دسترس هستند */
   const term=DATA.terms.find(t=>t.id===ct);
   if(!term){ location.hash="#/lessons"; return }
   const lessons=DATA.lessons.filter(l=>DATA.lessonTerm(l)===term.id);
