@@ -3287,6 +3287,7 @@ const Store = {
     for(const k of Object.keys(m.activity)) m.activity[k]=Math.max((a.activity||{})[k]||0,(b.activity||{})[k]||0);
     m.tools=Object.assign({},other.tools||{},base.tools||{});
     if(!m.placement && other.placement) m.placement=other.placement;
+    m.placementCount=Math.max(m.placementCount||0, other.placementCount||0, m.placement?1:0, other.placement?1:0);
     if(other.big && (!m.big || (other.big.won||0)>(m.big.won||0))) m.big=JSON.parse(JSON.stringify(other.big));
     if(a.aiFirst||b.aiFirst) m.aiFirst=true;
     return m;
@@ -3316,7 +3317,7 @@ const Store = {
       }
     }catch(e){}
   },
-  defaults(){ return {xp:0,streak:1,lastDay:todayKey(),dailyXp:0,dailyDate:todayKey(),lessons:[],placement:null,tests:[],games:{},tools:{},ach:[],activity:{},tokens:10,big:{st:Array(20).fill(0),nextAt:0,won:0}} },
+  defaults(){ return {xp:0,streak:1,lastDay:todayKey(),dailyXp:0,dailyDate:todayKey(),lessons:[],placement:null,placementCount:0,tests:[],games:{},tools:{},ach:[],activity:{},tokens:10,big:{st:Array(20).fill(0),nextAt:0,won:0}} },
   norm(){ const p=this.p; if(!p) return;
     if(!p.big || !Array.isArray(p.big.st)) p.big={st:Array(20).fill(0),nextAt:0,won:0};
     else if(p.big.st.length < 20){ while(p.big.st.length < 20) p.big.st.push(0); }
@@ -3478,7 +3479,7 @@ const Store = {
   },
   doneLesson(id){ const p=this.prog(); if(p&&!p.lessons.includes(id)){p.lessons.push(id);this.checkAch();this.save()} },
   isDone(id){ const p=this.prog(); return !!(p&&p.lessons.includes(id)) },
-  setPlacement(lv){ const p=this.prog(); if(!p)return; p.placement={lv,date:todayKey()}; this.checkAch(); this.save(); this.addTokens("placement") },
+  setPlacement(lv){ const p=this.prog(); if(!p)return; const prev=Math.max(p.placementCount||0, p.placement?1:0); p.placementCount=prev+1; p.placement={lv,date:todayKey()}; this.checkAch(); this.save(); this.addTokens("placement") },
   logTest(score,total,pct,meta){
     const p=this.prog(); if(!p)return;
     p.tests.unshift({date:new Date().toLocaleDateString("fa-IR"),score,total,pct,kind:(meta&&meta.kind)||"general",tn:(meta&&meta.tn)||""});

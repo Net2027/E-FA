@@ -80,16 +80,9 @@ function speak(text, rate){
 function wordPool(levels){ return shuffle(DATA.dictionary.filter(d=>!levels||levels.indexOf(d.lv)>=0)) }
 
 const AI_MODEL_INFO = {
-  fast: { icon:"lightning", fa:"سریع", en:"Fast", hint:"سریع و سبک برای مکالمهٔ روزانه" },
-  pro:  { icon:"glow",      fa:"حرفه‌ای", en:"Pro",  hint:"تحلیل دقیق‌تر برای گرامر و نگارش" }
-};
-
-const AI_MODES = {
-  chat:   { icon:"chat", name:"مکالمهٔ آزاد" },
-  grammar:{ icon:"puzzle", name:"توضیح گرامر" },
-  correct:{ icon:"pen", name:"تصحیح متن" },
-  vocab:  { icon:"book", name:"یادگیری لغت" },
-  support:{ icon:"shield", name:"پشتیبان پنل" }
+  fast:    { icon:"lightning", fa:"سریع",        en:"Fast",    hint:"سریع و سبک برای مکالمه و تمرین روزانه" },
+  pro:     { icon:"glow",      fa:"حرفه‌ای",     en:"Pro",     hint:"تحلیل دقیق‌تر برای گرامر و نگارش" },
+  support: { icon:"shield",    fa:"پشتیبان ایفا", en:"Support", hint:"راهنمای اختصاصی پنل و امکانات سایت" }
 };
 
 let AIMode = "chat";
@@ -98,7 +91,8 @@ let AIMsgs = [];
 let AIBusy = false;
 
 function aiLoad(){
-  AIModel = localStorage.getItem(uKey("efa_model_mode")) === "pro" ? "pro" : "fast";
+  const savedM = localStorage.getItem(uKey("efa_model_mode"));
+  AIModel = (savedM === "pro" || savedM === "support") ? savedM : "fast";
   try{ AIMsgs = JSON.parse(localStorage.getItem(uKey("efa_ai_msgs")) || "[]") || [] }
   catch(e){ AIMsgs = [] }
   if(!Array.isArray(AIMsgs)) AIMsgs = [];
@@ -213,7 +207,7 @@ async function aiSend(){
     const full = await aiStreamFetch(apiUrl("/api/chat"), {
       method:"POST",
       headers:Store.authHeaders(),
-      body: JSON.stringify({model: AIModel, mode: AIMode, level, messages: history})
+      body: JSON.stringify({model: AIModel, mode: AIModel === "support" ? "support" : "chat", level, messages: history})
     }, fullText => { AIMsgs[AIMsgs.length-1].content = fullText; aiRenderMsgs() });
 
     if(!full) throw new Error("پاسخ خالی بود");
@@ -247,7 +241,7 @@ function renderAI(){
       <div class="pnl-head-vis">
         <img class="pnl-head-thumb" src="img/ai-companion.webp" alt="دستیار هوش مصنوعی" loading="lazy" decoding="async">
         <div><h1>دستیار هوش مصنوعی ایفا</h1>
-        <p>مکالمه، گرامر، لغت و تصحیح متن؛ با دو مدل سریع و حرفه‌ای${p&&p.placement?`. سطح شما <b>${DATA.levelName(p.placement.lv)}</b> است`:""}.</p></div>
+        <p>آموزش زبان انگلیسی و پشتیبانی اختصاصی پنل با سه مدل سریع، حرفه‌ای و پشتیبان ایفا${p&&p.placement?`. سطح شما <b>${DATA.levelName(p.placement.lv)}</b> است`:""}.</p></div>
       </div>
       <button class="btn btn-ghost btn-sm" id="clearChat">${ico("trash",16)} پاک کردن گفتگو</button>
     </div>
@@ -267,23 +261,9 @@ function renderAI(){
           </button>`).join("")}
 
         <div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div>
-        <h4>حالت گفتگو</h4>
-        ${Object.entries(AI_MODES).map(([k,m])=>`
-          <button class="mode-chip ${AIMode===k?"on":""}" data-m="${k}"><span>${ico(m.icon,18)}</span> ${m.name}</button>`).join("")}
-
-        <div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div>
-        <h4>پیشنهاد سریع</h4>
-        <div class="quick">
-          <button data-quick="یک مکالمهٔ کوتاه به انگلیسی با من آغاز کن.">شروع مکالمه</button>
-          <button data-quick="ساختار شرطی نوع دوم (Second Conditional) را با ۵ مثال توضیح بده.">شرطی نوع دوم</button>
-          <button data-quick="۵ واژهٔ پرکاربرد دربارهٔ سفر را همراه با مثال آموزش بده.">لغت سفر</button>
-          <button data-quick="I am go to school and I is happy.">تصحیح این جمله</button>
-        </div>
-
-        <div class="sep" style="height:1px;background:var(--line);margin:16px 0"></div>
-        <div style="background:var(--grad-soft);border-radius:13px;padding:13px;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:2">
+        <div style="background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:13px;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:2">
           ${ico("lock",16)} گفتگوها به صورت امن ذخیره و پردازش می‌شوند.<br>
-          مدلهای فعال: <span class="en" style="color:var(--violet)">Fast · Pro</span>
+          مدل‌های فعال: <span class="en" style="color:var(--brand-ink)">Fast · Pro · Support</span>
         </div>
       </aside>
 
@@ -292,7 +272,7 @@ function renderAI(){
           <div class="who"><div class="bot-av">${ico("bot",16)}</div>
             <div><b>E FA AI</b>
               <span id="aiStatus"><i></i> در حال بررسی… · ${ico(info.icon,16)} مدل ${info.fa}</span></div></div>
-          <span style="font-size:12.5px;font-weight:800;color:var(--violet)" class="en">${info.en} Model</span>
+          <span style="font-size:12.5px;font-weight:800;color:var(--brand)" class="en">${info.en} Model</span>
         </div>
         <div class="ai-msgs" id="aiMsgs"></div>
         <div class="ai-input">
@@ -324,17 +304,14 @@ function renderAI(){
     }
   });
 
-  /* انتخاب مدل Fast/Pro */
+  /* انتخاب مدل Fast / Pro / Support */
   $$("[data-model]").forEach(b => b.onclick = () => {
-    AIModel = b.dataset.model === "pro" ? "pro" : "fast";
+    const m = b.dataset.model;
+    AIModel = (m === "pro" || m === "support") ? m : "fast";
     localStorage.setItem(uKey("efa_model_mode"), AIModel);
     renderAI();
     toast(`مدل ${AI_MODEL_INFO[AIModel].fa} انتخاب شد`,"ok");
   });
-
-  /* انتخاب حالت گفتگو */
-  $$(".mode-chip[data-m]").forEach(b => b.onclick = () => { AIMode = b.dataset.m; renderAI() });
-  $$(".ai-side [data-quick]").forEach(b => b.onclick = () => { $("#aiInput").value = b.dataset.quick; aiSend() });
 
   $("#clearChat").onclick = () => showModal({icon:ico("trash",24), title:"گفتگو پاک شود؟",
     desc:"همهٔ پیام‌های این گفتگو حذف می‌شود.",
@@ -355,7 +332,8 @@ const TOOLS_META = [
   ["dict","book","فرهنگ جیبی","جست‌وجوی فوری در همهٔ واژه‌ها","Pocket Dictionary","Instant search across every word"],
   ["note","doc","دفتر واژگان","واژه‌های مهم را گردآوری کنید","Word Notebook","Collect the words that matter to you"],
   ["timer","timer","تایمر مطالعه","پومودوروی تمرین با پاداش XP","Study Timer","Pomodoro practice with XP rewards"],
-  ["idiom","glow","اصطلاح روز","هر روز یک عبارت بومی یاد بگیرید","Idiom of the Day","Learn one native phrase every day"]
+  ["idiom","glow","اصطلاح روز","هر روز یک عبارت بومی یاد بگیرید","Idiom of the Day","Learn one native phrase every day"],
+  ["judge","pen","داور نوشتار هوشمند","تصحیح و نمره‌دهی متن انگلیسی با AI","AI Writing Judge","AI grammar & writing feedback"]
 ];
 
 let ToolTab = "flash";
@@ -388,14 +366,39 @@ function renderTools(){
   panelMount("tools", `<div class="container" style="padding-top:34px">
     <div class="app-head">
       <div><h1>${ico("toolbox",24)} ${LT("ابزارهای تمرین E FA","E FA Practice Tools")}</h1>
-        <p>${LT("شش ابزار حرفه‌ای برای واژگان، تلفظ، تمرکز و انگیزهٔ روزانه — همه آفلاین و رایگان.","Six pro tools for vocabulary, pronunciation, focus and daily motivation — all offline and free.")}</p></div>
+        <p>${LT("هفت ابزار حرفه‌ای شامل فلش‌کارت، تلفظ، فرهنگ جیبی، دفتر واژگان، تایمر، اصطلاح روز و داور نوشتار هوشمند.","Six pro tools for vocabulary, pronunciation, focus and daily motivation — all offline and free.")}</p></div>
       <a class="btn btn-ghost btn-sm" href="#/panel">${ico("arrow",16)} پنل</a>
     </div>
     <div class="cat-pills">${pills}</div>
     <div id="toolPane"></div>
   </div>`);
-  $$(".pill[data-tool]").forEach(b=>b.onclick=()=>{ ToolTab=b.dataset.tool; renderTools() });
-  ({flash:toolFlash,pron:toolPron,dict:toolDict,note:toolNote,timer:toolTimer,idiom:toolIdiom})[ToolTab]();
+  const toolFns = {flash:toolFlash,pron:toolPron,dict:toolDict,note:toolNote,timer:toolTimer,idiom:toolIdiom,judge:toolJudge};
+  $$(".pill[data-tool]").forEach(b=>b.onclick=()=>{
+    ToolTab = b.dataset.tool;
+    $$(".pill[data-tool]").forEach(x=>x.classList.toggle("on", x.dataset.tool === ToolTab));
+    if(toolFns[ToolTab]) toolFns[ToolTab]();
+  });
+  if(toolFns[ToolTab]) toolFns[ToolTab]();
+}
+
+
+/* ---------- ۷) داور نوشتار هوشمند ---------- */
+function toolJudge(){
+  toolMark("judge");
+  $("#toolPane").innerHTML = `<div class="card wj-card" id="wjCard">
+    <div class="wj-head-vis">
+      <img class="pnl-head-thumb sm" src="img/cat-writing.webp" alt="داور نوشتاری هوشمند" loading="lazy" decoding="async">
+      <div><b>${ico("pen",16)} داور نوشتاری هوشمند</b>
+      <p class="muted" style="font-size:13.5px;margin:4px 0 0">یک متن انگلیسی بنویسید؛ هوش مصنوعی غلط‌ها را می‌گیرد، نمرهٔ تخمینی می‌دهد و نسخهٔ اصلاح‌شده را می‌نویسد.</p></div>
+    </div>
+    <textarea class="input" id="wjTxt" rows="5" dir="ltr" placeholder="Yesterday I go to the school and I was very happy because…">${esc(localStorage.getItem(uKey("efa_wj_draft"))||"")}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" id="wjGo">${ico("glow",16)} ارزیابی کن</button>
+      <button class="btn btn-ghost btn-sm" id="wjClr">${ico("trash",15)} پاک کردن</button>
+    </div>
+    <div class="wj-out" id="wjOut" hidden></div>
+  </div>`;
+  bindWritingJudge();
 }
 
 /* ---------- ۱) فلش‌کارت ---------- */
@@ -577,7 +580,7 @@ function toolDict(){
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   $("#toolPane").innerHTML = `<div class="card tool-card">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <b>${ico("magnifier",18)} دیکشنری ترم ${faNum(term.no)} (${esc(term.name)}) — <span style="color:var(--violet)">${faNum(index.length)} واژه</span></b>
+      <b>${ico("magnifier",18)} دیکشنری ترم ${faNum(term.no)} (${esc(term.name)}) — <span style="color:var(--brand)">${faNum(index.length)} واژه</span></b>
       <button class="dc-chip" id="dcTermToggle">${ico("book",13)} فقط واژگانِ درس‌های این ترم</button>
     </div>
     <p class="muted" style="font-size:13.5px;margin-top:6px">تلفظ صوتی، تلفظ خوانای فارسی و مثال‌های کاربردیِ اختصاصی ترم فعلی شما.</p>
@@ -3948,60 +3951,115 @@ function calcPlacement(Q, ans){
   const pct = totalPts ? Math.round((earned / totalPts) * 100) : 0;
   return { lv, score, earned, totalPts, pct, bands };
 }
+const MAX_PLACEMENT = 2;
+function placementUsed(){
+  const p = Store.prog(); if(!p) return 0;
+  return Math.max(p.placementCount || 0, p.placement ? 1 : 0);
+}
 function renderPlacement(){
   if(!Place) Place={i:0,ans:[],lv:null};
   const Q=DATA.placement;
   if(Place.lv){ renderPlaceResult(); return }
-  const q=Q[Place.i];
+  const used = placementUsed();
+  if(used >= MAX_PLACEMENT){
+    const p = Store.prog();
+    const lv = (p && p.placement && p.placement.lv) || "A1";
+    const term = currentTermObj();
+    panelMount("placement", `<div class="container place-wrap">
+      <div class="card center" style="padding:clamp(28px,5vw,48px);max-width:620px;margin:24px auto">
+        <div style="color:var(--brand-ink);margin-bottom:10px">${ico("shield",44)}</div>
+        <h2 style="font-size:22px;font-weight:900">سقف ۲ بار آزمون تعیین سطح تکمیل شده است</h2>
+        <p class="muted mt-2" style="font-size:14.5px;line-height:1.9">شما هر ۲ فرصت آزمون تعیین سطح خود را انجام داده‌اید و دیگر امکان شرکت مجدد در این آزمون وجود ندارد. سطح ثبت‌شدهٔ شما <b>${DATA.levelName(lv)}</b> و ترم فعلی شما <b>«${term.name}»</b> است؛ برای رفتن به ترم‌های بعدی، درس‌ها و آزمون ترم فعلی را تکمیل کنید.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+          <a class="btn btn-primary btn-sm" href="#/lessons">${ico("book",15)} ورود به درس‌های من</a>
+          <a class="btn btn-ghost btn-sm" href="#/panel">بازگشت به داشبورد</a>
+        </div>
+      </div>
+    </div>`);
+    return;
+  }
+  const qCardHTML = () => {
+    const q=Q[Place.i], w=q.w||1;
+    return `<div class="q-num">سؤال ${faNum(Place.i+1)} از ${faNum(Q.length)} · سطح: <b>${DATA.levelName(q.lv)}</b> · بارم: <b>${faNum(w)} امتیاز</b></div>
+      <div class="quiz-q en" dir="ltr" style="text-align:left;font-family:var(--font-en)">${esc(q.q)}</div>
+      <div class="opts opts-8" dir="ltr" style="text-align:left">
+        ${q.o.map((o,i)=>`<button type="button" class="opt${Place.ans[Place.i]===i?" sel":""}" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span><span class="opt-v en">${esc(o)}</span></button>`).join("")}
+      </div>
+      <div class="player-nav">
+        <button type="button" class="btn btn-ghost" id="pPrev" ${Place.i===0?"disabled":""}>→ قبلی</button>
+        <span class="muted" style="font-size:13.5px;align-self:center">یک گزینهٔ انگلیسی را انتخاب کنید تا ادامه یابید</span>
+      </div>`;
+  };
+  let busy = false;
+  const swapCard = (dir) => {
+    const card = $("#placeCard"), bar = $("#placeProg"), sub = $("#placeSub");
+    if(!card) return;
+    const pct = Math.round(Place.i / Q.length * 100);
+    if(bar) bar.style.width = pct + "%";
+    if(sub) sub.textContent = Place.i===0
+      ? `${faNum(Q.length)} سؤال تمام‌انگلیسی ۸گزینه‌ای با بارم‌بندی وزنی برای سنجش دقیق سطح واقعی و ترم شروع شما.`
+      : "به سؤال بعدی پاسخ دهید؛ هر پاسخ در امتیاز وزنی سطح شما محاسبه می‌شود.";
+    const outCls = dir === "prev" ? "is-out-prev" : "is-out-next";
+    const inCls  = dir === "prev" ? "is-in-prev"  : "is-in-next";
+    card.classList.add(outCls);
+    setTimeout(()=>{
+      card.innerHTML = qCardHTML();
+      card.classList.remove(outCls);
+      card.classList.add(inCls);
+      void card.offsetWidth;
+      requestAnimationFrame(()=>{
+        card.classList.remove(inCls);
+        busy = false;
+        bindCard();
+      });
+    }, 170);
+  };
+  const bindCard = () => {
+    const card = $("#placeCard"); if(!card) return;
+    card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      if(busy) return;
+      busy = true;
+      Place.ans[Place.i]=+b.dataset.i;
+      card.querySelectorAll(".opt").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel");
+      setTimeout(()=>{
+        if(Place.i < Q.length-1){ Place.i++; swapCard("next"); }
+        else{
+          const res = calcPlacement(Q, Place.ans);
+          Place.lv = res.lv;
+          Place.score = res.score;
+          Place.earned = res.earned;
+          Place.totalPts = res.totalPts;
+          Place.pct = res.pct;
+          Place.bands = res.bands;
+          Store.setPlacement(res.lv); Store.addXp(25);
+          renderPlaceResult();
+        }
+      }, 180);
+    });
+    const prev = $("#pPrev");
+    if(prev) prev.onclick=()=>{ if(!busy && Place.i>0){ busy=true; Place.i--; swapCard("prev"); } };
+  };
   const pct=Math.round(Place.i/Q.length*100);
-  const w=q.w||1;
-  panelMount("tests", `<div class="container place-wrap">
+  panelMount("placement", `<div class="container place-wrap">
     <div class="place-hero">
       <div class="big">${ico("compass",52)}</div>
       <h1>آزمون جامع تعیین سطح زبان انگلیسی</h1>
-      <p>${Place.i===0?`${faNum(Q.length)} سؤال تمام‌انگلیسی ۸گزینه‌ای با بارم‌بندی وزنی برای سنجش دقیق سطح واقعی و ترم شروع شما.`:"به سؤال بعدی پاسخ دهید؛ هر پاسخ در امتیاز وزنی سطح شما محاسبه می‌شود."}</p>
+      <div style="margin:6px 0 4px"><span class="chip" style="font-size:12.5px">فرصت ${faNum(used+1)} از ${faNum(MAX_PLACEMENT)}</span></div>
+      <p id="placeSub">${Place.i===0?`${faNum(Q.length)} سؤال تمام‌انگلیسی ۸گزینه‌ای با بارم‌بندی وزنی برای سنجش دقیق سطح واقعی و ترم شروع شما.`:"به سؤال بعدی پاسخ دهید؛ هر پاسخ در امتیاز وزنی سطح شما محاسبه می‌شود."}</p>
     </div>
-    <div class="q-progress"><i style="width:${pct}%"></i></div>
-    <div class="card" style="padding:clamp(22px,4vw,36px)">
-      <div class="q-num">سؤال ${faNum(Place.i+1)} از ${faNum(Q.length)} · سطح: <b>${DATA.levelName(q.lv)}</b> · بارم: <b>${faNum(w)} امتیاز</b></div>
-      <div class="quiz-q en" dir="ltr" style="text-align:left;font-family:var(--font-en)">${esc(q.q)}</div>
-      <div class="opts opts-8" dir="ltr" style="text-align:left">
-        ${q.o.map((o,i)=>`<button class="opt${Place.ans[Place.i]===i?" sel":""}" data-i="${i}"><span class="k">${String.fromCharCode(65+i)}</span><span class="opt-v en">${esc(o)}</span></button>`).join("")}
-      </div>
-      <div class="player-nav">
-        <button class="btn btn-ghost" id="pPrev" ${Place.i===0?"disabled":""}>→ قبلی</button>
-        <span class="muted" style="font-size:13.5px;align-self:center">یک گزینهٔ انگلیسی را انتخاب کنید تا ادامه یابید</span>
-      </div>
-    </div>
+    <div class="q-progress"><i id="placeProg" style="width:${pct}%"></i></div>
+    <div class="card place-card" id="placeCard" style="padding:clamp(22px,4vw,36px)">${qCardHTML()}</div>
     <p class="center mt-3 muted" style="font-size:13.5px">${ico("bulb",16)} سؤال‌ها و گزینه‌ها به‌صورت تمام‌انگلیسی و با بارم پلکانی (۱ تا ۶ امتیاز) طراحی شده‌اند.</p>
   </div>`);
-  $$(".opt").forEach(b=>b.onclick=()=>{
-    Place.ans[Place.i]=+b.dataset.i;
-    $$(".opt").forEach(x=>x.classList.remove("sel"));
-    b.classList.add("sel");
-    setTimeout(()=>{
-      if(Place.i < Q.length-1){ Place.i++; renderPlacement() }
-      else{
-        const res = calcPlacement(Q, Place.ans);
-        Place.lv = res.lv;
-        Place.score = res.score;
-        Place.earned = res.earned;
-        Place.totalPts = res.totalPts;
-        Place.pct = res.pct;
-        Place.bands = res.bands;
-        Store.setPlacement(res.lv); Store.addXp(25);
-        renderPlaceResult();
-      }
-    },180);
-  });
-  $("#pPrev").onclick=()=>{ if(Place.i>0){Place.i--;renderPlacement()} };
+  bindCard();
 }
 function renderPlaceResult(){
   const lv=Place.lv, nm=DATA.levelName(lv);
   const term=DATA.terms.find(t=>t.id===DATA.termOf(lv))||DATA.terms[0];
   const lesson=DATA.lessons.find(l=>DATA.lessonTerm(l)===term.id)||DATA.lessons[0];
   const bHtml = Place.bands ? Object.entries(Place.bands).filter(([,v])=>v.tot>0).map(([k,v])=>`<span class="chip"><b>${DATA.levelName(k)}</b>: ${faNum(v.ok)}/${faNum(v.tot)}</span>`).join("") : "";
-  panelMount("tests", `<div class="container place-wrap">
+  panelMount("placement", `<div class="container place-wrap">
     <div class="place-hero"><div class="big">${ico("gift",26)}</div><h1>نتیجهٔ تعیین سطح شما</h1>
       <p>بر اساس پاسخ‌های شما و بارم وزنی سؤالات، سطح واقعی‌تان مشخص شد:</p></div>
     <div class="lv-result mt-3">
@@ -4024,26 +4082,54 @@ function renderPlaceResult(){
           <li>هر روز ۱۰ دقیقه بازی واژگان انجام دهید</li>
           <li>هفتهٔ آینده دوباره خودتان را بسنجید</li>
         </ol></div>
-      <div class="card"><h3>آیا نتیجه درست نبود؟</h3>
-        <p class="muted" style="font-size:14.5px">می‌توانید هر زمان دوباره آزمون بدهید یا سطح را در پنل تغییر دهید.</p>
+      <div class="card"><h3>${placementUsed() < MAX_PLACEMENT ? "آیا نتیجه درست نبود؟" : "ثبت نهایی سطح شما"}</h3>
+        <p class="muted" style="font-size:14.5px">${placementUsed() < MAX_PLACEMENT ? `شما ${faNum(MAX_PLACEMENT - placementUsed())} فرصت دیگر برای شرکت در آزمون تعیین سطح دارید.` : "سقف ۲ بار شرکت در آزمون تعیین سطح تکمیل شده است؛ از این پس با گذراندن درس‌ها و آزمون هر ترم پیشرفت می‌کنید."}</p>
         <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-          <button class="btn btn-ghost btn-sm" id="again">تلاش دوباره</button>
+          ${placementUsed() < MAX_PLACEMENT ? `<button class="btn btn-ghost btn-sm" id="again">تلاش دوباره (${faNum(MAX_PLACEMENT - placementUsed())} فرصت)</button>` : `<span class="chip">سقف ۲ بار تکمیل شد</span>`}
           <a class="btn btn-primary btn-sm" href="#/panel">رفتن به پنل ${ico("arrow",16)}</a>
         </div></div>
     </div>
   </div>`);
-  $("#again").onclick=()=>{ Place={i:0,ans:[],lv:null}; renderPlacement() };
+  const agBtn = $("#again");
+  if(agBtn) agBtn.onclick=()=>{ if(placementUsed() >= MAX_PLACEMENT){ Place=null; renderPlacement(); return } Place={i:0,ans:[],lv:null}; renderPlacement() };
 }
 
 /* ---------- PANEL ---------- */
 const PANEL_TABS=[
   ["home","chart","نمای کلی","Overview"],["path","compass","مسیر یادگیری","Learning Path"],["lessons","book","درس‌های من","My Lessons"],["big","trophy","ایفا لند","E FA Land"],
-  ["placement","compass","تعیین سطح","Placement"],["grammar","puzzle","راهنمای گرامر","Grammar Guide"],["tests","doc","آزمون‌ها","Tests"],
+  ["placement","compass","تعیین سطح","Placement"],["tests","doc","آزمون‌ها","Tests"],
   ["tools","toolbox","ابزارها","Tools"],["ai","bot","دستیار AI","AI Assistant"],
   ["achievements","medal","دستاوردها","Achievements"],["terms","shield","قوانین و مقررات","Terms & Rules"],["settings","gear","تنظیمات","Settings"]
 ];
+const PANEL_TAB_HREF = {
+  home:"#/panel", path:"#/panel/path", lessons:"#/lessons", big:"#/big",
+  placement:"#/placement", grammar:"#/grammar", tests:"#/panel/tests",
+  tools:"#/tools", ai:"#/ai", achievements:"#/panel/achievements",
+  terms:"#/panel/terms", settings:"#/panel/settings"
+};
 function panelMount(activeTab, html){
+  const existingPnl = $("#pnl");
+  const existingSide = $("#view .side");
+  if(existingPnl && existingSide){
+    existingSide.querySelectorAll("nav a[data-tab]").forEach(a=>{
+      const on = a.dataset.tab === activeTab;
+      a.classList.toggle("on", on);
+      if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current");
+    });
+    const p=Store.prog(), lvl=Math.floor(p.xp/100)+1, ctT=DATA.terms.find(t=>t.id===currentTermId())||DATA.terms[0];
+    const nm=x=>contentLang()==="en"?String(x):faNum(x);
+    const stBox = existingSide.querySelector(".side-term-inline");
+    if(stBox){
+      stBox.className = "side-term-inline tt"+ctT.g;
+      stBox.innerHTML = `<div class="sti-row"><small>${LT("ترم جاری","Current term")}</small><b class="word">${ctT.name}</b></div><div class="sti-pills"><span title="${LT("سطح","Level")}">Lv.${nm(lvl)}</span><span title="${LT("امتیاز","XP")}">${nm(p.xp)} XP</span><span title="${LT("استریک","Streak")}">${ico("flame",13)} ${nm(p.streak)}</span></div><div class="sti-xpbar" title="${nm(p.xp%100)}٪ تا سطح بعدی"><i style="width:${p.xp%100}%"></i></div>`;
+    }
+    existingPnl.innerHTML = html;
+    return;
+  }
   $("#view").innerHTML = `<div class="app-shell">${sideHTML(activeTab)}<div class="app-main" id="pnl">${html}</div></div>`;
+  const sc = $("#sideCloseBtn");
+  if(sc) sc.onclick = () => { if(typeof togglePanelDrawer === "function") togglePanelDrawer(false); };
+  $$("#view .side nav a").forEach(a => a.addEventListener("click", () => { if(typeof togglePanelDrawer === "function") togglePanelDrawer(false); }));
 }
 function sideHTML(active){
   const u=Store.user(), p=Store.prog();
@@ -4051,34 +4137,39 @@ function sideHTML(active){
   const ctT=DATA.terms.find(t=>t.id===currentTermId())||DATA.terms[0];
   const nm=x=>contentLang()==="en"?String(x):faNum(x);
   return `<aside class="side">
-    <div class="side-user"><div class="av">${esc(u.name[0]||"ا")}</div>
-      <div><b>${esc(u.name)}</b><span dir="ltr">@${esc(u.username||"")}</span></div></div>
-    <nav aria-label="${LT("منوی پنل","Panel menu")}">${PANEL_TABS.map(([id,ic,t,tEn])=>{const extra=(id==="placement"&&p.placement)?` (${DATA.levelName(p.placement.lv)})`:"";return `<a href="#/panel${id==="home"?"":"/"+id}" class="${active===id?"on":""}"${active===id?' aria-current="page"':""}>${ico(ic,18)}<span>${LT(t,tEn)}${extra}</span></a>`;}).join("")}</nav>
-    <div class="side-term tt${ctT.g}">
-      <small>${LT("ترم جاری","Current term")}</small>
-      <b class="word">${ctT.name}</b>
-      <div class="side-meta">
-        <span title="${LT("سطح","Level")}">Lv.${nm(lvl)}</span>
-        <span title="${LT("استریک","Streak")}">${ico("flame",14)} ${nm(p.streak)} ${LT("روز","d")}</span>
+    <div class="side-profile-card">
+      <div class="side-prof-top">
+        <div class="av">${esc(u.name[0]||"ا")}</div>
+        <div class="side-prof-id"><b>${esc(u.name)}</b><span dir="ltr">@${esc(u.username||"")}</span></div>
+        <button type="button" class="icon-btn side-close" id="sideCloseBtn" aria-label="بستن منو">✕</button>
+      </div>
+      <div class="side-term-inline tt${ctT.g}">
+        <div class="sti-row"><small>${LT("ترم جاری","Current term")}</small><b class="word">${ctT.name}</b></div>
+        <div class="sti-pills">
+          <span title="${LT("سطح","Level")}">Lv.${nm(lvl)}</span>
+          <span title="${LT("امتیاز","XP")}">${nm(p.xp)} XP</span>
+          <span title="${LT("استریک","Streak")}">${ico("flame",13)} ${nm(p.streak)}</span>
+        </div>
+        <div class="sti-xpbar" title="${nm(p.xp%100)}٪ تا سطح بعدی"><i style="width:${p.xp%100}%"></i></div>
       </div>
     </div>
-
+    <nav aria-label="${LT("منوی پنل","Panel menu")}">${PANEL_TABS.map(([id,ic,t,tEn])=>{const extra=(id==="placement"&&p.placement)?` (${DATA.levelName(p.placement.lv)})`:"";const href=PANEL_TAB_HREF[id]||("#/panel/"+id);return `<a href="${href}" data-tab="${id}" class="${active===id?"on":""}"${active===id?' aria-current="page"':""}>${ico(ic,18)}<span>${LT(t,tEn)}${extra}</span></a>`;}).join("")}</nav>
   </aside>`;
 }
 function renderPanel(tab){
-  if(tab==="tools"){ location.replace("#/tools"); return }
-  if(tab==="lessons"){ location.replace("#/lessons"); return }
-  if(tab==="grammar"){ location.replace("#/grammar"); return }
-  if(tab==="big"){ location.replace("#/big"); return }
-  if(tab==="ai"){ location.replace("#/ai"); return }
-  if(tab==="placement"){ location.replace("#/placement"); return }
+  if(tab==="tools"){ renderTools(); return }
+  if(tab==="lessons"){ renderLessons(); return }
+  if(tab==="grammar"){ renderGrammar(); return }
+  if(tab==="big"){ renderBigGame(); return }
+  if(tab==="ai"){ renderAI(); return }
+  if(tab==="placement"){ renderPlacement(); return }
   const views={home:panelHome,path:panelPath,tests:panelTests,games:panelGames,achievements:panelAch,terms:()=>termsContentHTML(true),settings:panelSettings};
   const fn=views[tab]||panelHome;
-  $("#view").innerHTML=`<div class="app-shell">${sideHTML(tab)}<div class="app-main" id="pnl">${fn()}</div></div>`;
+  panelMount(tab, fn());
   if(tab==="home") bindPanelHome();
   if(tab==="path") bindPanelPath();
   if(tab==="settings") bindSettings();
-  if(tab==="tests") bindWritingJudge();
+  if(tab==="tests") bindAiQuiz();
 }
 function greet(){
   const h=new Date().getHours();
@@ -4123,8 +4214,12 @@ function panelPath(){
         <div class="lp-prog-row"><span>${faNum(d)} از ${faNum(tls.length)} درس</span><b>${faNum(pct)}٪</b></div>
         <div class="bgz-stab-bar"><i style="width:${pct}%"></i></div>
         <div class="lp-term-act">
-          <button type="button" class="btn btn-primary btn-sm" data-open-term="${t.id}">${ico("book",14)} ورود به درس‌ها</button>
-          <a class="btn btn-ghost btn-sm" href="#/termtest/${t.id}">${ico("doc",14)} آزمون ترم</a>
+          ${isCur
+            ? `<a class="btn btn-primary btn-sm" href="#/lessons">${ico("book",14)} ورود به درس‌های ترم فعلی</a>
+               <a class="btn btn-ghost btn-sm" href="#/termtest/${t.id}">${ico("doc",14)} آزمون ترم</a>`
+            : (t.id < ctId
+                ? `<span class="lp-lock passed">${ico("check",13)} گذرانده شده</span>`
+                : `<span class="lp-lock">${ico("lock",13)} پس از تکمیل ترم‌های قبلی باز می‌شود</span>`)}
         </div>
       </div>`;
     }).join("");
@@ -4145,15 +4240,7 @@ function panelPath(){
     ${typeof ascentHTML === "function" ? `<section class="card lp-ascent">${ascentHTML({current:curIdx, done:doneTermIdxs, labels:true, caption:"مسیر صعود ۱۶ ترم ایفا"})}</section>` : ""}
     <div class="lp-tiers">${tiersHTML}</div>`;
 }
-function bindPanelPath(){
-  $$("[data-open-term]").forEach(btn => {
-    btn.onclick = () => {
-      LessonTerm = +btn.dataset.openTerm;
-      LessonFilter = "all";
-      location.hash = "#/lessons";
-    };
-  });
-}
+function bindPanelPath(){}
 
 function panelHome(){
   const u=Store.user(), p=Store.prog();
@@ -4212,7 +4299,7 @@ function panelHome(){
 
   <section class="card ph-efaland-card">
     <div style="display:flex;align-items:center;gap:14px;min-width:220px;flex:1">
-      <div style="width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid color-mix(in srgb,var(--violet) 24%,var(--line));display:grid;place-items:center;flex:none;padding:5px"><img src="icons/efaland-logo.webp" alt="ایفا لند" width="42" height="42" style="width:100%;height:100%;object-fit:contain"></div>
+      <div style="width:52px;height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line2);display:grid;place-items:center;flex:none;padding:5px"><img src="icons/efaland-logo.webp" alt="ایفا لند" width="42" height="42" style="width:100%;height:100%;object-fit:contain"></div>
       <div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <b style="font-size:16px">${LT("ایفا لند · بخش اصلی چالش","E FA Land · Core Challenge")}</b>
@@ -4277,35 +4364,231 @@ function bindPanelHome(){
   });
 }
 
+let AiQuizS = null;
 function panelTests(){
   const p=Store.prog();
-  return `<div class="app-head"><div><h1>${ico("doc",22)} ${LT("سابقهٔ آزمون‌ها","Test history")}</h1><p>${LT("نتایج همهٔ آزمون‌های شما در یک نگاه","All your test results at a glance")}</p></div>
-    <a class="btn btn-primary btn-sm" href="#/test">${LT("آزمون جامع","Full test")}</a></div>
-    <div class="card wj-card" id="wjCard">
-      <div class="wj-head-vis">
-        <img class="pnl-head-thumb sm" src="img/cat-writing.webp" alt="داور نوشتاری هوشمند" loading="lazy" decoding="async">
-        <div><b>${ico("pen",16)} داور نوشتاری هوشمند</b>
-        <p class="muted" style="font-size:13.5px;margin:4px 0 0">یک متن انگلیسی بنویسید؛ هوش مصنوعی (مدل Fast) غلط‌ها را می‌گیرد، نمره تخمینی می‌دهد و نسخهٔ اصلاح‌شده را می‌نویسد.</p></div>
-      </div>
-      <textarea class="input" id="wjTxt" rows="4" dir="ltr" placeholder="Yesterday I go to the school and I was very happy because…">${esc(localStorage.getItem(uKey("efa_wj_draft"))||"")}</textarea>
-      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn btn-primary btn-sm" id="wjGo">${ico("glow",16)} ارزیابی کن</button>
-        <button class="btn btn-ghost btn-sm" id="wjClr">${ico("trash",15)} پاک کردن</button>
-      </div>
-      <div class="wj-out" id="wjOut" hidden></div>
+  const term = currentTermObj();
+  return `<div class="app-head">
+      <div><h1>${ico("doc",22)} ${LT("آزمون‌های ایفا","E FA Exams")}</h1>
+      <p>${LT("آزمون جامع استاندارد، آزمون‌ساز هوشمند با AI و کارنامهٔ کامل نتایج شما","Standard full exam, AI multiple-choice quiz builder, and your complete score history")}</p></div>
     </div>
-    ${p.tests.length?`<div class="stat-grid" style="margin-bottom:20px">
-      <div class="stat"><b>${p.tests.length}</b><span>آزمون داده‌شده</span></div>
-      <div class="stat"><b>${Math.round(p.tests.reduce((s,t)=>s+t.pct,0)/p.tests.length)}%</b><span>میانگین درصد</span></div>
-      <div class="stat"><b>${Math.max(...p.tests.map(t=>t.pct))}%</b><span>بهترین نمره</span></div>
+
+    <section class="exam-hero-card">
+      <div class="exam-hero-glow" aria-hidden="true"></div>
+      <div class="exam-hero-body">
+        <span class="exam-hero-badge">${ico("trophy",14)} آزمون جامع استاندارد · ترم ${faNum(term.no)} (${term.name})</span>
+        <h2>آزمون جامع سنجش مهارت زبان انگلیسی</h2>
+        <p>ارزیابی کامل واژگان، گرامر و درک مطلب متناسب با سطح و ترم فعلی شما با زمان‌بندی رسمی، کارنامهٔ تفکیکی و ثبت مستقیم در آمار پیشرفت.</p>
+        <div class="exam-hero-meta">
+          <span>${ico("timer",14)} زمان‌بندی استاندارد</span>
+          <span>${ico("check",14)} سؤالات تستی ۴گزینه‌ای</span>
+          <span>${ico("star",14)} پاداش XP + ثبت در کارنامه</span>
+        </div>
+      </div>
+      <div class="exam-hero-act">
+        <a class="btn btn-primary" href="#/test">${ico("play",16)} شروع آزمون جامع</a>
+      </div>
+    </section>
+
+    <section class="card aiq-card" id="aiQuizBox"></section>
+
+    ${p.tests.length?`<div class="stat-grid" style="margin:22px 0 18px">
+      <div class="stat"><b>${faNum(p.tests.length)}</b><span>آزمون داده‌شده</span></div>
+      <div class="stat"><b>${faNum(Math.round(p.tests.reduce((s,t)=>s+t.pct,0)/p.tests.length))}٪</b><span>میانگین درصد</span></div>
+      <div class="stat"><b>${faNum(Math.max(...p.tests.map(t=>t.pct)))}٪</b><span>بهترین نمره</span></div>
       <div class="stat"><b>${p.tests[0].date}</b><span>آخرین آزمون</span></div></div>
-      <div class="card">${p.tests.map(t=>`<div class="break-row">
-        <span>${ico("doc",16)} ${t.kind==="term"?`آزمون ترم «${t.tn}»`:"آزمون جامع"} · ${t.date}</span>
-        <span class="pct" style="color:${t.pct>=80?"var(--green-ink)":t.pct>=60?"var(--amber-ink)":"var(--rose-ink)"}">${t.score} از ${t.total} — ${t.pct}%</span>
+      <div class="card"><h3 style="font-size:15px;margin-bottom:12px">${ico("chart",16)} سابقهٔ آزمون‌ها</h3>${p.tests.map(t=>`<div class="break-row">
+        <span>${ico(t.kind==="ai"?"bot":"doc",16)} ${t.kind==="term"?`آزمون ترم «${t.tn}»`:(t.kind==="ai"?`آزمون هوشمند AI (${esc(t.topic||"عمومی")})`:"آزمون جامع")} · ${t.date}</span>
+        <span class="pct" style="color:${t.pct>=80?"var(--green-ink)":t.pct>=60?"var(--amber-ink)":"var(--rose-ink)"}">${faNum(t.score)} از ${faNum(t.total)} — ${faNum(t.pct)}٪</span>
       </div>`).join("")}</div>`
-    :`<div class="card center" style="padding:60px 20px"><div style="color:var(--ink3)">${ico("doc",48)}</div>
-      <h3>هنوز آزمونی نداده‌اید</h3><p class="muted mt-1">اولین آزمون جامع خود را بدهید و نتیجه را همین‌جا ببینید.</p>
-      <a class="btn btn-primary mt-3" href="#/test">شروع آزمون</a></div>`}`;
+    :`<div class="card center" style="padding:42px 20px;margin-top:20px"><div style="color:var(--ink3)">${ico("doc",42)}</div>
+      <h3 class="mt-1">هنوز سابقهٔ آزمونی ثبت نشده است</h3><p class="muted mt-1">آزمون جامع یا یک آزمون هوشمند با AI بسازید و اولین نتیجه را ثبت کنید.</p></div>`}`;
+}
+
+function bindAiQuiz(){
+  const box = $("#aiQuizBox");
+  if(!box) return;
+  const LEVELS = [
+    {id:"A2", label:"ساده (A1–A2)", xp:4},
+    {id:"B1", label:"متوسط (B1)", xp:6},
+    {id:"B2", label:"پیشرفته (B2–C1)", xp:8}
+  ];
+  const TOPICS = ["گرامر کاربردی","واژگان روزمره","زمان‌های فعل","مکالمه و اصطلاحات","سفر و فرودگاه","آیلتس و آکادمیک"];
+  let selLv = "B1", selCnt = 6, busy = false;
+
+  const drawSetup = () => {
+    box.innerHTML = `
+      <div class="aiq-head">
+        <div>
+          <span class="aiq-kicker">${ico("bot",14)} آزمون‌ساز هوشمند با AI</span>
+          <h3>ساخت آزمون تستی دلخواه با پاداش XP</h3>
+          <p class="muted" style="font-size:13.5px;margin-top:4px">موضوع، سطح سختی و تعداد سؤال را انتخاب کنید تا هوش مصنوعی یک آزمون تستی اختصاصی برایتان بسازد.</p>
+        </div>
+      </div>
+      <div class="aiq-xp-rules">
+        <span>${ico("star",14)} <b>هر پاسخ درست:</b> ۴ / ۶ / ۸ XP (بر اساس سطح)</span>
+        <span>${ico("target",14)} <b>دقت ≥ ۸۰٪:</b> +۱۰ XP (۱۰۰٪: +۲۰ XP)</span>
+        <span>${ico("flame",14)} <b>۳+ پاسخ درست پیاپی:</b> +۵ XP</span>
+      </div>
+      <div class="aiq-field">
+        <label for="aiqTopic">موضوع آزمون</label>
+        <div class="aiq-chips" id="aiqTopics">${TOPICS.map(t=>`<button type="button" class="pill" data-tp="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+        <input class="input" id="aiqTopic" placeholder="موضوع دلخواه بنویسید (مثلاً: حروف اضافه، مصاحبه شغلی، جملات شرطی…)" value="گرامر کاربردی" maxlength="120">
+      </div>
+      <div class="aiq-row">
+        <div class="aiq-field">
+          <label>سطح دشواری و ضریب XP</label>
+          <div class="aiq-chips" id="aiqLevels">${LEVELS.map(l=>`<button type="button" class="pill${l.id===selLv?" on":""}" data-lv="${l.id}">${l.label} · ${faNum(l.xp)} XP</button>`).join("")}</div>
+        </div>
+        <div class="aiq-field">
+          <label>تعداد سؤالات</label>
+          <div class="aiq-chips" id="aiqCounts">${[5,6,8,10].map(n=>`<button type="button" class="pill${n===selCnt?" on":""}" data-cn="${n}">${faNum(n)} سؤال</button>`).join("")}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px">
+        <button type="button" class="btn btn-primary" id="aiqStart">${ico("glow",16)} ساخت آزمون با هوش مصنوعی</button>
+        <span class="muted" id="aiqStat" style="font-size:13px"></span>
+      </div>`;
+
+    $$("#aiqTopics button").forEach(b=>b.onclick=()=>{ $("#aiqTopic").value = b.dataset.tp; });
+    $$("#aiqLevels button").forEach(b=>b.onclick=()=>{ selLv = b.dataset.lv; $$("#aiqLevels button").forEach(x=>x.classList.toggle("on", x.dataset.lv===selLv)); });
+    $$("#aiqCounts button").forEach(b=>b.onclick=()=>{ selCnt = +b.dataset.cn; $$("#aiqCounts button").forEach(x=>x.classList.toggle("on", +x.dataset.cn===selCnt)); });
+    $("#aiqStart").onclick = async () => {
+      if(busy) return;
+      const topic = ($("#aiqTopic").value || "").trim();
+      if(topic.length < 2){ toast("لطفاً موضوع آزمون را وارد کنید","err"); return }
+      if(!localStorage.getItem("efa_token")){ toast("برای ساخت آزمون هوشمند ابتدا وارد حساب شوید","err"); return }
+      busy = true;
+      const btn = $("#aiqStart"), st = $("#aiqStat");
+      btn.disabled = true; btn.innerHTML = `${ico("glow",16)} در حال طراحی سؤالات…`;
+      if(st) st.textContent = "هوش مصنوعی در حال ساخت سؤالات اختصاصی شماست…";
+      try{
+        const r = await fetch(apiUrl("/api/ai/quiz"), {
+          method: "POST",
+          headers: Store.authHeaders(),
+          body: JSON.stringify({ topic, level: selLv, count: selCnt })
+        });
+        const j = await r.json().catch(()=>({}));
+        if(!r.ok || !Array.isArray(j.questions) || !j.questions.length){
+          throw new Error(j.message || j.detail || "ساخت آزمون ناموفق بود");
+        }
+        const lvObj = LEVELS.find(l => l.id === selLv) || LEVELS[1];
+        AiQuizS = {
+          topic, level: selLv, xpPerQ: lvObj.xp,
+          qs: j.questions, i: 0, correct: 0, streak: 0, bestStreak: 0, answered: false, picked: -1
+        };
+        drawQuestion();
+      }catch(err){
+        toast(err.message || "خطا در ارتباط با هوش مصنوعی","err");
+        btn.disabled = false; btn.innerHTML = `${ico("glow",16)} ساخت آزمون با هوش مصنوعی`;
+        if(st) st.textContent = "";
+      }finally{ busy = false; }
+    };
+  };
+
+  const drawQuestion = () => {
+    const s = AiQuizS;
+    if(!s) return drawSetup();
+    const q = s.qs[s.i];
+    const pct = Math.round((s.i / s.qs.length) * 100);
+    box.innerHTML = `
+      <div class="aiq-run-top">
+        <span class="chip">${ico("bot",14)} ${esc(s.topic)} · ${s.level}</span>
+        <span class="chip">${ico("check",14)} درست: ${faNum(s.correct)}/${faNum(s.qs.length)}</span>
+        <span class="chip">${ico("flame",14)} زنجیره: ${faNum(s.streak)}</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="aiqCancel" style="margin-inline-start:auto">انصراف</button>
+      </div>
+      <div class="q-progress" style="margin:12px 0 18px"><i style="width:${pct}%"></i></div>
+      <div class="q-num">سؤال ${faNum(s.i + 1)} از ${faNum(s.qs.length)} · پاداش پاسخ درست: <b>+${faNum(s.xpPerQ)} XP</b></div>
+      <div class="quiz-q en" dir="ltr" style="text-align:left;font-family:var(--font-en)">${esc(q.q)}</div>
+      <div class="opts" dir="ltr" style="text-align:left">
+        ${q.o.map((o, idx) => `<button type="button" class="opt" data-aiopt="${idx}"><span class="k">${String.fromCharCode(65+idx)}</span><span class="opt-v en">${esc(o)}</span></button>`).join("")}
+      </div>
+      <div class="aiq-exp" id="aiqExp" hidden></div>
+      <div class="player-nav" style="margin-top:16px">
+        <span class="muted" style="font-size:13px" id="aiqHint">یک گزینه را انتخاب کنید</span>
+        <button type="button" class="btn btn-primary btn-sm" id="aiqNext" hidden>${s.i === s.qs.length - 1 ? "مشاهدهٔ نتیجه و دریافت XP" : "سؤال بعدی ←"}</button>
+      </div>`;
+
+    $("#aiqCancel").onclick = () => { AiQuizS = null; drawSetup(); };
+    box.querySelectorAll("[data-aiopt]").forEach(btn => {
+      btn.onclick = () => {
+        if(s.answered) return;
+        s.answered = true;
+        const pick = +btn.dataset.aiopt;
+        s.picked = pick;
+        const ok = (pick === q.a);
+        if(ok){
+          s.correct++;
+          s.streak++;
+          if(s.streak > s.bestStreak) s.bestStreak = s.streak;
+        }else{
+          s.streak = 0;
+        }
+        box.querySelectorAll("[data-aiopt]").forEach(b => {
+          const bi = +b.dataset.aiopt;
+          b.disabled = true;
+          if(bi === q.a) b.classList.add("ok");
+          else if(bi === pick && !ok) b.classList.add("bad");
+        });
+        const expEl = $("#aiqExp");
+        if(expEl){
+          expEl.hidden = false;
+          expEl.className = "aiq-exp " + (ok ? "is-ok" : "is-bad");
+          expEl.innerHTML = `<b>${ok ? "✓ آفرین! پاسخ درست است" : "✕ پاسخ نادرست"}</b> — ${esc(q.exp || "")}`;
+        }
+        const hint = $("#aiqHint"); if(hint) hint.textContent = ok ? `+${faNum(s.xpPerQ)} XP ثبت شد` : "پاسخ صحیح مشخص شد";
+        const nxt = $("#aiqNext"); if(nxt) nxt.hidden = false;
+      };
+    });
+    $("#aiqNext").onclick = () => {
+      if(s.i < s.qs.length - 1){
+        s.i++; s.answered = false; s.picked = -1;
+        drawQuestion();
+      }else{
+        drawResult();
+      }
+    };
+  };
+
+  const drawResult = () => {
+    const s = AiQuizS;
+    const total = s.qs.length;
+    const pct = Math.round((s.correct / total) * 100);
+    const baseXp = s.correct * s.xpPerQ;
+    const accBonus = pct === 100 ? 20 : (pct >= 80 ? 10 : 0);
+    const streakBonus = s.bestStreak >= 3 ? 5 : 0;
+    const totalXp = baseXp + accBonus + streakBonus;
+
+    if(totalXp > 0) Store.addXp(totalXp);
+    const prog = Store.prog();
+    if(prog){
+      prog.tests = prog.tests || [];
+      prog.tests.unshift({ kind:"ai", topic:s.topic, score:s.correct, total, pct, date:todayKey() });
+      Store.save();
+    }
+
+    box.innerHTML = `
+      <div class="aiq-res center">
+        <div style="color:var(--brand-ink)">${ico("trophy",42)}</div>
+        <h3 style="font-size:21px;font-weight:900;margin-top:8px">آزمون هوشمند به پایان رسید!</h3>
+        <p class="muted" style="margin-top:4px">${esc(s.topic)} (${s.level}) — نمرهٔ شما: <b>${faNum(s.correct)} از ${faNum(total)}</b> (${faNum(pct)}٪)</p>
+        <div class="aiq-xp-board">
+          <div><span>امتیاز پاسخ‌های درست (${faNum(s.correct)} × ${faNum(s.xpPerQ)} XP)</span><b>+${faNum(baseXp)} XP</b></div>
+          <div><span>پاداش دقت بالا (${pct===100?"۱۰۰٪":pct>=80?"۸۰٪ به بالا":"زیر ۸۰٪"})</span><b>+${faNum(accBonus)} XP</b></div>
+          <div><span>پاداش زنجیره پاسخ درست (بیشترین زنجیره: ${faNum(s.bestStreak)})</span><b>+${faNum(streakBonus)} XP</b></div>
+          <div class="aiq-xp-total"><span>مجموع XP دریافتی</span><b>+${faNum(totalXp)} XP</b></div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+          <button type="button" class="btn btn-primary btn-sm" id="aiqAgain">${ico("glow",15)} ساخت آزمون جدید</button>
+          <a class="btn btn-ghost btn-sm" href="#/panel">رفتن به داشبورد</a>
+        </div>
+      </div>`;
+    $("#aiqAgain").onclick = () => { AiQuizS = null; drawSetup(); };
+  };
+
+  if(AiQuizS && AiQuizS.qs && AiQuizS.i < AiQuizS.qs.length) drawQuestion();
+  else drawSetup();
 }
 function panelGames(){
   const p=Store.prog();
@@ -4435,34 +4718,30 @@ function currentTermLevels(){
   return String(t && t.levels || "A0").split(/[–-]/).map(s => s.trim()).filter(Boolean);
 }
 function userAllowedTermIds(){
-  return DATA.terms.map(t => t.id);
+  return [currentTermId()];
 }
+let LessonsSub = "lessons";
 function renderLessons(){
   const p=Store.prog();
   const ct=currentTermId();
-  const allowedIds = userAllowedTermIds();
-  const myTerms = DATA.terms.filter(t => allowedIds.includes(t.id));
-  if(LessonTerm === "all" || !allowedIds.includes(+LessonTerm)) LessonTerm = ct;
-  const activeTermObj = DATA.terms.find(t => t.id === +LessonTerm) || DATA.terms.find(t => t.id === ct) || DATA.terms[0];
+  LessonTerm = ct;
+  const activeTermObj = DATA.terms.find(t => t.id === ct) || DATA.terms[0];
   LessonGroup = activeTermObj.g;
   const list=DATA.lessons.filter(l=>
-    (DATA.lessonTerm(l) === +LessonTerm) &&
+    (DATA.lessonTerm(l) === ct) &&
     (LessonFilter==="all"||l.cat===LessonFilter));
-  panelMount("lessons", `<div class="container" style="padding-top:34px">
-    <div class="app-head">
-      <div><h1>${ico("book",22)} برنامهٔ درسی اختصاصی شما</h1>
-        <p>${p.placement?`سطح فعلی شما <b>${DATA.levelName(p.placement.lv)}</b> و ترم پیشنهادی شما «${(DATA.terms.find(t=>t.id===ct)||DATA.terms[0]).name}» است. دسترسی کامل به همهٔ ${faNum(DATA.terms.length)} ترم و ${faNum(DATA.lessons.length)} درس برای شما باز است.`:`دسترسی کامل به همهٔ ${faNum(DATA.terms.length)} ترم و ${faNum(DATA.lessons.length)} درس آموزشی باز است؛ با تعیین سطح می‌توانید دقیقاً از ترم متناسب با خودتان شروع کنید.`}</p></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-ghost btn-sm" href="#/grammar">${ico("puzzle",16)} کتاب گرامر</a>
-        <a class="btn btn-soft btn-sm" href="#/termtest/${activeTermObj.id}">${ico("doc",16)} آزمون این ترم</a>
-        <a class="btn btn-ghost btn-sm" href="#/panel">داشبورد من</a>
-        ${p.placement?"":`<a class="btn btn-primary btn-sm" href="#/placement">${ico("compass",16)} تعیین سطح</a>`}
-      </div>
-    </div>
+  const lvs = currentTermLevels();
+  const allTopics = DATA.grammarGuide || [];
+  const gTopics = GGFilter === "all" ? allTopics : (GGFilter === "term" ? allTopics.filter(t => lvs.includes(t.lv)) : allTopics.filter(t => t.lv === GGFilter));
+  const gFilters = [["all", `همه (${faNum(allTopics.length)})`], ["term", `ترم من (${activeTermObj.name})`], ["A1","A1"], ["A2","A2"], ["B1","B1"], ["B2","B2"], ["C1","C1"], ["C2","C2"]];
+
+  const subTabsHTML = `<div class="ls-subtabs" role="tablist" aria-label="بخش‌های درس‌های من" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">
+    <button type="button" role="tab" aria-selected="${LessonsSub==="lessons"}" class="btn btn-sm ${LessonsSub==="lessons"?"btn-primary":"btn-ghost"}" data-lsub="lessons">${ico("book",15)} درس‌های ترم فعلی</button>
+    <button type="button" role="tab" aria-selected="${LessonsSub==="grammar"}" class="btn btn-sm ${LessonsSub==="grammar"?"btn-primary":"btn-ghost"}" data-lsub="grammar">${ico("puzzle",15)} راهنمای گرامر (${faNum(allTopics.length)})</button>
+  </div>`;
+
+  const lessonsBodyHTML = `
     <div class="ls-filters tt${LessonGroup}">
-      ${myTerms.length > 1 ? `<div class="ls-terms" aria-label="ترم‌های من">
-        ${myTerms.map(t=>`<button class="${+LessonTerm===t.id?"pill on":"pill"}" data-t="${t.id}"><span class="word">ترم ${faNum(t.no)} · ${t.name}</span></button>`).join("")}
-      </div>` : ""}
       <div class="ls-cats" aria-label="دسته">
         <button class="${LessonFilter==="all"?"pill on":"pill"}" data-c="all">همه</button>
         ${DATA.cats.map(c=>`<button class="${LessonFilter===c.id?"pill on":"pill"}" data-c="${c.id}">${ico(c.icon,14)} ${c.name}</button>`).join("")}
@@ -4498,10 +4777,41 @@ function renderLessons(){
               <span class="go-act">${ok?"مرور درس":"شروع درس "+ico("arrow",16)}</span></div>
           </a>`}).join("")}
       </div>`;
-    })()}
+    })()}`;
+
+  const grammarBodyHTML = `
+    <div class="ls-cats" style="margin-bottom:18px">${gFilters.map(([k,lbl])=>`<button type="button" class="pill${GGFilter===k?" on":""}" data-ggf="${k}">${lbl}</button>`).join("")}</div>
+    <div class="gg-grid">
+      ${gTopics.map(t=>`<details class="gg-card">
+        <summary><span class="gg-lv" style="background:${DATA.levelColors[t.lv]||"#0284c7"}22;color:var(--ink2)">${t.lv}</span>
+          <b>${LT(t.title,t.titleEn||t.title)}</b><span class="gg-sum">${t.sum}</span></summary>
+        <div class="gg-body">
+          <ul class="gg-rules">${t.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
+          <div class="gg-ex">${t.ex.map(x=>`<div class="gg-exrow"><span class="en" dir="ltr">${x.en}</span><span class="muted">${x.fa}</span>
+            <button class="icon-btn" data-gsay="${esc(x.en)}" title="شنیدن">${ico("speaker",15)}</button></div>`).join("")}</div>
+          <div class="gg-trap">${ico("warn",14)} <b>تلهٔ رایج:</b> ${t.trap}</div>
+        </div></details>`).join("")}
+    </div>`;
+
+  panelMount("lessons", `<div class="container" style="padding-top:34px">
+    <div class="app-head">
+      <div><h1>${ico(LessonsSub==="grammar"?"puzzle":"book",22)} ${LessonsSub==="grammar"?"راهنمای جامع گرامر":"برنامهٔ درسی اختصاصی شما"}</h1>
+        <p>${LessonsSub==="grammar"
+          ? `دسترسی کامل به همهٔ ${faNum(allTopics.length)} مبحث گرامری — روی هر کارت بزنید تا قواعد، مثال‌های صوتی و تله‌های رایج باز شود.`
+          : (p.placement?`سطح فعلی شما <b>${DATA.levelName(p.placement.lv)}</b> و ترم فعلی شما «${activeTermObj.name}» است. پس از تکمیل درس‌ها یا قبولی در آزمون این ترم، ترم بعدی برای شما باز می‌شود.`:`در حال حاضر درس‌های ترم فعلی شما («${activeTermObj.name}») فعال است؛ با انجام تعیین سطح، دقیقاً در ترم متناسب با سطح خود قرار می‌گیرید.`)}</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-soft btn-sm" href="#/termtest/${activeTermObj.id}">${ico("doc",16)} آزمون این ترم</a>
+        <a class="btn btn-ghost btn-sm" href="#/panel">داشبورد من</a>
+        ${p.placement?"":`<a class="btn btn-primary btn-sm" href="#/placement">${ico("compass",16)} تعیین سطح</a>`}
+      </div>
+    </div>
+    ${subTabsHTML}
+    ${LessonsSub==="grammar" ? grammarBodyHTML : lessonsBodyHTML}
     </div>`);
-  $$(".pill[data-t]").forEach(b=>b.onclick=()=>{LessonTerm=+b.dataset.t;renderLessons()});
-  $$(".pill[data-c]").forEach(b=>b.onclick=()=>{LessonFilter=b.dataset.c;renderLessons()});
+  $$("[data-lsub]").forEach(b=>b.onclick=()=>{ LessonsSub = b.dataset.lsub; renderLessons(); });
+  $$(".pill[data-c]").forEach(b=>b.onclick=()=>{ LessonFilter=b.dataset.c; renderLessons(); });
+  $$("[data-gsay]").forEach(b=>b.onclick=()=>speak(b.dataset.gsay,.9));
+  $$("[data-ggf]").forEach(b=>b.onclick=()=>{ GGFilter = b.dataset.ggf; renderLessons(); });
   bindReveal();initScrollProgress();
 }
 
@@ -4561,7 +4871,7 @@ function renderPlayer(id){
     <div class="player-top">
       <div style="display:flex;gap:14px;align-items:center">
         <a class="icon-btn" href="#/lessons" title="بازگشت">→</a>
-        <div><div style="font-size:13px;font-weight:800;color:var(--violet-ink)">${ico(cat.icon,15)} ${cat.nameEn} · ${DATA.levelName(lesson.level)}</div>
+        <div><div style="font-size:13px;font-weight:800;color:var(--brand-ink)">${ico(cat.icon,15)} ${cat.nameEn} · ${DATA.levelName(lesson.level)}</div>
         <h1 style="font-size:20px;font-weight:900">${esc(lesson.title)}</h1></div>
       </div>
       <div class="dots">${dots}</div>
@@ -4614,29 +4924,8 @@ function renderPlayer(id){
 /* ---------- GRAMMAR GUIDE ---------- */
 let GGFilter = "all";
 function renderGrammar(){
-  const term = currentTermObj();
-  const lvs = currentTermLevels();
-  const allTopics = DATA.grammarGuide || [];
-  const topics = GGFilter === "all" ? allTopics : (GGFilter === "term" ? allTopics.filter(t => lvs.includes(t.lv)) : allTopics.filter(t => t.lv === GGFilter));
-  const filters = [["all", `همه (${faNum(allTopics.length)})`], ["term", `ترم من (${term.name})`], ["A1","A1"], ["A2","A2"], ["B1","B1"], ["B2","B2"], ["C1","C1"], ["C2","C2"]];
-  panelMount("grammar", `<div class="container" style="padding-top:34px">
-    <div class="app-head"><div><h1>${ico("puzzle",24)} ${LT("راهنمای جامع گرامر ایفا","Complete Grammar Guide")}</h1>
-      <p>${LT(`دسترسی کامل به همهٔ ${faNum(allTopics.length)} مبحث گرامری از پایه تا پیشرفته — روی هر کارت بزنید تا قواعد، مثال‌های صوتی و تله‌های رایج باز شود.`, `Full access to all ${allTopics.length} grammar topics with audio examples and common pitfalls.`)}</p></div>
-      <a class="btn btn-ghost btn-sm" href="#/lessons">${ico("back",16)} ${LT("درس‌های من","My Lessons")}</a></div>
-    <div class="ls-cats" style="margin-bottom:18px">${filters.map(([k,lbl])=>`<button type="button" class="pill${GGFilter===k?" on":""}" data-ggf="${k}">${lbl}</button>`).join("")}</div>
-    <div class="gg-grid">
-      ${topics.map(t=>`<details class="gg-card">
-        <summary><span class="gg-lv" style="background:${DATA.levelColors[t.lv]||"#0284c7"}22;color:var(--ink2)">${t.lv}</span>
-          <b>${LT(t.title,t.titleEn||t.title)}</b><span class="gg-sum">${t.sum}</span></summary>
-        <div class="gg-body">
-          <ul class="gg-rules">${t.rules.map(r=>`<li>${r}</li>`).join("")}</ul>
-          <div class="gg-ex">${t.ex.map(x=>`<div class="gg-exrow"><span class="en" dir="ltr">${x.en}</span><span class="muted">${x.fa}</span>
-            <button class="icon-btn" data-gsay="${esc(x.en)}" title="شنیدن">${ico("speaker",15)}</button></div>`).join("")}</div>
-          <div class="gg-trap">${ico("warn",14)} <b>تلهٔ رایج:</b> ${t.trap}</div>
-        </div></details>`).join("")}
-    </div></div>`);
-  $$("[data-gsay]").forEach(b=>b.onclick=()=>speak(b.dataset.gsay,.9));
-  $$("[data-ggf]").forEach(b=>b.onclick=()=>{ GGFilter = b.dataset.ggf; renderGrammar(); });
+  LessonsSub = "grammar";
+  renderLessons();
 }
 
 /* ---------- PER-TERM EXAM ---------- */
@@ -4659,7 +4948,8 @@ function termFinish(term){
     secondary:"کارنامه",onSecondary:()=>{ TT=null; location.hash="#/panel/tests" }});
 }
 function renderTermTest(tid){
-  /* همهٔ آزمون‌های ترم برای یادگیری کامل در دسترس هستند */
+  const ct = currentTermId();
+  if(tid && +tid !== ct){ toast("فعلاً فقط آزمون ترم فعلی شما در دسترس است","err"); location.hash="#/lessons"; return }
   const term=DATA.terms.find(t=>t.id===ct);
   if(!term){ location.hash="#/lessons"; return }
   const lessons=DATA.lessons.filter(l=>DATA.lessonTerm(l)===term.id);
@@ -4676,7 +4966,7 @@ function renderTermTest(tid){
   const mm=String(Math.floor(TT.left/60)).padStart(2,"0"), ss=String(TT.left%60).padStart(2,"0");
   panelMount("tests", `<div class="container" style="max-width:860px;padding-top:28px">
     <div class="test-top">
-      <div><div style="font-size:13px;font-weight:800;color:var(--violet-ink)">${ico("cap",15)} آزمون ترم ${term.no} «${term.name}»</div>
+      <div><div style="font-size:13px;font-weight:800;color:var(--brand-ink)">${ico("cap",15)} آزمون ترم ${term.no} «${term.name}»</div>
         <b>سوال ${TT.i+1} از ${total} · از ${faNum(lessons.length)} درس</b></div>
       <div class="t-clock" id="ttClock">${ico("timer",15)} ${mm}:${ss}</div>
     </div>
@@ -4762,7 +5052,7 @@ function renderTest(){
 
   panelMount("tests", `<div class="container" style="max-width:900px;padding-top:28px">
     <div class="test-top">
-      <div><div style="font-size:13px;font-weight:800;color:var(--violet-ink)">${ico("doc",16)} ${LT(DATA.test.title, "E FA Comprehensive Test")}</div>
+      <div><div style="font-size:13px;font-weight:800;color:var(--brand-ink)">${ico("doc",16)} ${LT(DATA.test.title, "E FA Comprehensive Test")}</div>
         <b>${LT("سوال","Question")} ${answered+1} ${LT("از","of")} ${total} · ${LT("بخش","Section")} ${secName(sec)}</b></div>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <span style="font-size:13.5px;font-weight:800;color:var(--ink2)">${contentLang()==="en"?LT(`${answered} answered`,`${answered} answered`):`${answered} پاسخ`}</span>

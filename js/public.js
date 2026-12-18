@@ -55,19 +55,25 @@ function renderHome(){
   $("#view").innerHTML=`
   <section class="as-hero">
     <div class="container">
-      <div class="as-hero-grid">
-        <div>
-          <h1 class="as-h1">انگلیسی را اصولی بیاموزید؛ در چالش‌های واقعی به کار بگیرید</h1>
-          <p class="as-lead">در ایفا یادگیری به حفظ کردن فهرست لغات محدود نمی‌شود. ۱۶ ترم ساختاریافته، درس‌نامه‌های گام‌به‌گام، کتاب جامع گرامر و دستیار هوش مصنوعی شما را آماده می‌کنند تا در دنیای ۲۰ بخشی <b>ایفا لند</b>، ۱۰,۰۰۰ بحران یکتای انگلیسی را تحلیل کنید و با تصمیم‌های هوشمندانه مسیر مأموریت را هدایت نمایید.</p>
-          <div class="as-cta">
-            <a class="btn btn-primary btn-lg" href="${authed?"panel.html":"login.html#/signup"}">${authed?"ورود به پنل یادگیری":"شروع رایگان یادگیری"} ${ico("arrow",18)}</a>
-            <a class="btn btn-ghost btn-lg" href="${authed?"panel.html#/placement":"login.html#/signup"}">ارزیابی سطح من</a>
-          </div>
-          ${authed?"":`<p class="as-note">ثبت‌نام کاملاً رایگان است و کمتر از یک دقیقه زمان می‌برد.</p>`}
+      <div class="hero-center">
+        <div class="hero-eyebrow"><i class="hero-dot" aria-hidden="true"></i><span>پلتفرم ساختاریافتهٔ آموزش زبان انگلیسی · از پایه تا تسلط کامل</span></div>
+        <h1 class="as-h1">انگلیسی را اصولی بیاموزید؛<br><span class="h1-accent">در چالش‌های واقعی به کار بگیرید</span></h1>
+        <p class="as-lead">۱۶ ترم استاندارد، درس‌نامه‌های گام‌به‌گام، دستیار هوش مصنوعی و دنیای ۲۰ بخشی <b>ایفا لند</b> با ۱۰,۰۰۰ سناریوی واقعی انگلیسی — یکپارچه در یک تجربهٔ مدرن و رایگان.</p>
+        <div class="as-cta">
+          <a class="btn btn-primary btn-lg" href="${authed?"panel.html":"login.html#/signup"}">${authed?"ورود به پنل یادگیری":"شروع رایگان یادگیری"} ${ico("arrow",18)}</a>
+          <a class="btn btn-ghost btn-lg" href="${authed?"panel.html#/placement":"login.html#/signup"}">ارزیابی سطح من</a>
+        </div>
+        <div class="hero-metrics" aria-label="آمار کلیدی ایفا">
+          <div><b>${nTerms}</b><span>ترم ساختاریافته</span></div>
+          <div><b>${nLessons}</b><span>درس تعاملی</span></div>
+          <div><b>۱۰,۰۰۰</b><span>سناریوی ایفا لند</span></div>
+          <div><b>۱۰۰٪</b><span>رایگان و هوشمند</span></div>
         </div>
       </div>
-      <div class="efa-hero-art">
-        <img src="img/hero-showcase.webp" alt="ایفا — پلتفرم آموزش ساختاریافته زبان انگلیسی" fetchpriority="high" decoding="async">
+      <div class="efa-hero-window">
+        <div class="win-body">
+          <img src="img/hero-showcase.webp" alt="ایفا — پلتفرم آموزش ساختاریافته زبان انگلیسی" fetchpriority="high" decoding="async">
+        </div>
       </div>
       <div class="as-ascent">
         <div class="as-ascent-cap"><b>مسیر ۱۶ ترم ایفا: از Beginning تا Galaxy</b><span>${nTerms} ترم، ${nLessons} درس استاندارد و ۱۰,۰۰۰ بحران یکتا در ۲۰ بخش ایفا لند</span></div>
@@ -84,9 +90,9 @@ function renderHome(){
         <div class="bento-head"><h3>رادار تسلط و استریک</h3></div>
         <p class="muted" style="font-size:13.5px;margin:0">پایش پیشرفت روزانه در شنیداری، مکالمه و گرامر.</p>
         <div class="rings-row">
-          <div class="s-ring" style="--v:84;--c:#5446F0"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(84)}٪</div><span>شنیداری</span></div>
-          <div class="s-ring" style="--v:76;--c:#1FA971"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(76)}٪</div><span>مکالمه</span></div>
-          <div class="s-ring" style="--v:91;--c:#EE6B47"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(91)}٪</div><span>گرامر</span></div>
+          <div class="s-ring" style="--v:84;--c:#0284c7"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(84)}٪</div><span>شنیداری</span></div>
+          <div class="s-ring" style="--v:76;--c:#10b981"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(76)}٪</div><span>مکالمه</span></div>
+          <div class="s-ring" style="--v:91;--c:#0d9488"><svg viewBox="0 0 72 72"><circle class="bg-c" cx="36" cy="36" r="30"/><circle class="fg-c" cx="36" cy="36" r="30"/></svg><div class="val">${faNum(91)}٪</div><span>گرامر</span></div>
         </div>
       </div>
       <div class="bento-card">
@@ -114,18 +120,18 @@ function renderHome(){
     <div class="as-feat">${feat}</div>
   </div></section>
 
-  <section class="as-sec" id="terms" style="padding-top:20px"><div class="container">
+  <section class="as-sec" id="terms"><div class="container">
     <div class="as-head"><h2>${faNum(DATA.termGroups.length)} سطح کلان، ${nTerms} ترم آموزشی؛ از پایه تا تسلط کامل</h2>
       <p>هر ترم یک گام مشخص در مسیر پیشرفت شماست. آزمون تعیین سطح نقطهٔ آغاز دقیق شما را مشخص می‌کند تا بدون تکرار مطالب آشنا پیش بروید.</p></div>
     ${tiers}
   </div></section>
 
-  <section class="as-sec" style="padding-top:20px"><div class="container">
+  <section class="as-sec as-sec-steps"><div class="container">
     <div class="as-head"><h2>آغاز مسیر در ۴ گام</h2></div>
     <div class="as-steps">${steps}</div>
   </div></section>
 
-  <section class="as-sec" id="games-sec" style="padding-top:20px"><div class="container">
+  <section class="as-sec" id="games-sec"><div class="container">
     <div class="as-head"><h2>ایفا لند؛ آزمون عملی زبان در سناریوهای واقعی</h2>
       <p>۲۰ بخش تخصصی روی نقشه (درمانی، دفاعی، امنیت سایبری، هوافضا، محیط زیست، رسانه، حقوق و…) با ۱۰,۰۰۰ بحران یکتای انگلیسی. پیش از هر چالش ۸گزینه‌ای، روایت بحران و نقشهٔ منطقه نمایش داده می‌شود؛ مشکلات به‌ترتیب گشوده می‌شوند و در پایان هر مرحله با تصمیم راهبردی، مسیر بعدی را برمی‌گزینید. در هر نوبت ۲ فرصت انتخاب دارید و در صورت خطا در هر دو انتخاب، مرحله ۳۰ دقیقه قفل می‌شود.</p></div>
     <div class="efa-sec-banner">
@@ -138,7 +144,7 @@ function renderHome(){
   <section class="as-sec" id="ai-sec"><div class="container as-ai">
     <div>
       <h2 style="font-size:clamp(1.65rem,3vw,2.35rem);font-weight:900;margin:0 0 14px">دستیار هوشمند زبان؛ همراه دقیق شما در تمام ساعات</h2>
-      <p class="muted" style="margin:0;line-height:2">بنویسید، تحلیل فوری دریافت کنید و علت دقیق هر نکتهٔ دستوری را بیاموزید. دستیار هوش مصنوعی ایفا با دو مدل تخصصی، پاسخ‌گوی تمرین‌های مکالمه و نگارش شماست.</p>
+      <p class="muted" style="margin:0;line-height:2">بنویسید، تحلیل فوری دریافت کنید و علت دقیق هر نکتهٔ دستوری را بیاموزید. دستیار هوش مصنوعی ایفا با سه مدل تخصصی (سریع، پیشرفته و پشتیبان)، پاسخ‌گوی تمرین‌های مکالمه، گرامر و نگارش شماست.</p>
       <ul class="as-ai-list">
         <li>${ico("chat",18)}<span>مکالمهٔ آزاد انگلیسی با تصحیح فوری</span></li>
         <li>${ico("puzzle",18)}<span>توضیح هر گرامر با مثال‌های ساده</span></li>
@@ -148,7 +154,6 @@ function renderHome(){
       <a class="btn btn-primary" href="${authed?"panel.html#/ai":"login.html#/signup"}">گفتگو با دستیار ${ico("arrow",16)}</a>
     </div>
     <div class="as-ai-visual-col">
-      <div class="efa-ai-orb"><img src="img/ai-companion.webp" alt="دستیار هوش مصنوعی ایفا" loading="lazy" decoding="async"></div>
       <div class="as-chat" aria-label="نمونه گفتگو با دستیار ایفا">
       <div class="as-chat-top"><span class="dot"></span>دستیار ایفا · مکالمهٔ آزاد</div>
       <div class="as-msg me">Yesterday I go to the cinema with my friend.</div>
@@ -158,13 +163,13 @@ function renderHome(){
     </div>
   </div></section>
 
-  <section class="as-sec" style="padding-top:10px"><div class="container">
+  <section class="as-sec as-sec-final"><div class="container">
     <div class="as-final has-cta-art">
       <h2>گام بعدی تسلط بر زبان انگلیسی را امروز بردارید</h2>
       <p>تعیین سطح، تمام ۱۶ ترم، درس‌نامه‌ها و دنیای تعاملی ایفا لند رایگان در دسترس شماست. مسیر خود را آغاز کنید.</p>
       <div class="as-final-cta">
-        <a class="btn btn-gold btn-lg" href="${authed?"panel.html":"login.html#/signup"}">ساخت حساب رایگان</a>
-        <a class="btn btn-line btn-lg" href="${authed?"panel.html":"login.html"}">ورود</a>
+        <a class="btn btn-cta-white btn-lg" href="${authed?"panel.html":"login.html#/signup"}">ساخت حساب رایگان ${ico("arrow",17)}</a>
+        <a class="btn btn-cta-glass btn-lg" href="${authed?"panel.html":"login.html"}">ورود به حساب</a>
       </div>
     </div>
   </div></section>`;
@@ -583,8 +588,10 @@ function initLandingSupport(){
         <button type="submit" class="btn btn-primary btn-sm" id="supSend">ارسال</button>
       </form>
     </div>
-    <button type="button" class="sup-fab" id="supFab" aria-label="پشتیبانی ایفا">
-      ${ico("chat",19)}<span>پشتیبانی ایفا</span>
+    <button type="button" class="sup-fab" id="supFab" aria-label="پشتیبانی ایفا" title="پشتیبانی ایفا">
+      <span class="sup-fab-ic sup-fab-open">${ico("chat",20)}</span>
+      <span class="sup-fab-ic sup-fab-x" aria-hidden="true">✕</span>
+      <i class="sup-fab-dot" aria-hidden="true"></i>
     </button>
   `;
   document.body.appendChild(wrap);

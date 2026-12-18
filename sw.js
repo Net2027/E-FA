@@ -1,5 +1,5 @@
 /* ================= E FA Service Worker — کش آفلاین + بررسی نسخه و به‌روزرسانی فایل‌های پایه ================= */
-const BUILD = "v3-20261218-69";
+const BUILD = "v5-20261218-88";
 const CACHE = "efa-" + BUILD;
 
 const CORE_FILES = [
@@ -10,16 +10,17 @@ const CORE_FILES = [
   "manifest.webmanifest",
   "css/styles.css",
   "css/ascent.css",
+  "css/efa-studio.css",
   "js/theme-init.js",
   "js/config.js",
   "js/core.js",
   "js/dict-extra.js",
-  "js/hikmat-crises.js",
   "js/public.js",
   "js/panel.js",
   "js/shell.js",
   "js/sw-register.js",
-  "js/preloader.js"
+  "js/preloader.js",
+  "js/efa-studio.js"
 ];
 
 const PRECACHE = CORE_FILES.concat([

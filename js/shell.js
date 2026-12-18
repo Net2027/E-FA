@@ -15,7 +15,9 @@ function scrollToSec(id){
   else route();
 }
 
-function renderNav(){
+function renderNav(force){
+  const navEl=$("#nav");
+  if(PAGE==="panel" && !force && navEl && navEl.dataset.mounted==="1") return;
   const u=Store.user();
   const dark=document.documentElement.dataset.theme==="dark";
   let links="",actions="";
@@ -38,7 +40,7 @@ function renderNav(){
   const avatar = "";
   const burger = links ? `<button class="icon-btn burger" id="burgerBtn" aria-label="منو">${ico("menu",16)}</button>` : "";
   $("#nav").innerHTML=`<div class="nav" id="navbar"><div class="container nav-inner">
-    <a class="brand" href="${brandHref}">${brandHTML()}</a>
+    ${PAGE==="panel"?`<button type="button" class="icon-btn panel-menu-btn" id="panelMenuBtn" aria-label="باز کردن منوی پنل" aria-expanded="false">${ico("menu",18)}</button>`:""}<a class="brand" href="${brandHref}">${brandHTML()}</a>
     <nav class="nav-links" id="navLinks">${links}</nav>
     <div class="nav-actions">${themeBtn}${actions}${PAGE==="auth"?"":avatar}${burger}</div>
   </div>
@@ -46,10 +48,11 @@ function renderNav(){
   </div>`;
 
   const cb=$("#cmdBtn"); if(cb) cb.onclick=openCmdPalette;
+  const pm=$("#panelMenuBtn"); if(pm) pm.onclick=()=>togglePanelDrawer();
   const tb=$("#themeBtn");
   if(tb) tb.onclick=()=>{
     const cur=document.documentElement.dataset.theme==="dark"?"light":"dark";
-    document.documentElement.dataset.theme=cur; localStorage.setItem("efa_theme",cur); renderNav();
+    document.documentElement.dataset.theme=cur; localStorage.setItem("efa_theme",cur); renderNav(true);
   };
   const bb=$("#burgerBtn");
   if(bb) bb.onclick=()=>$("#navMobile").classList.toggle("open");
@@ -60,6 +63,7 @@ function renderNav(){
     }
   });
   $$("#navLinks a[data-sec]").forEach(a=>a.onclick=e=>{e.preventDefault();scrollToSec(a.dataset.sec)});
+  if(navEl) navEl.dataset.mounted="1";
 
 }
 
@@ -70,29 +74,34 @@ function renderFooter(){
   const L = h => isPanel ? h : (Store.authed() ? "panel.html" + h : "login.html");
   const brandLink = isPanel ? "#/panel" : "index.html";
   const col2 = isPanel ? `
-        <a href="#/grammar">راهنمای گرامر</a><br>
-        <a href="#/tools">ابزارها و دیکشنری</a><br>
-        <a href="#/ai">دستیار AI</a><br>
-        <a href="#/panel/terms">قوانین و مقررات</a><br>
+        <a href="#/grammar">راهنمای گرامر</a>
+        <a href="#/tools">ابزارها و دیکشنری</a>
+        <a href="#/ai">دستیار AI</a>
+        <a href="#/panel/terms">قوانین و مقررات</a>
         <a href="#/panel/settings">تنظیمات حساب</a>` : `
-        <a href="#/about">درباره ما</a><br>
-        <a href="#/terms">قوانین و مقررات</a><br>
-        <a href="#terms" data-sec="terms" data-scroll="terms">ترم‌های ایفا</a><br>
-        <a href="${L("#/ai")}">دستیار AI</a><br>
+        <a href="#/about">درباره ما</a>
+        <a href="#/terms">قوانین و مقررات</a>
+        <a href="#terms" data-sec="terms" data-scroll="terms">ترم‌های ایفا</a>
+        <a href="${L("#/ai")}">دستیار AI</a>
         <a href="panel.html">پنل دانش‌آموز</a>`;
   f.innerHTML=`<footer class="ft"><div class="container">
     <div class="ft-grid">
-      <div>
-        <a class="brand" href="${brandLink}" style="margin-bottom:12px">${brandHTML()}</a>
-        <p style="max-width:320px">ایفا (E FA)؛ پلتفرم جامع آموزش زبان انگلیسی از سطح پایه تا تسلط کامل با ${faNum(DATA.terms.length)} ترم تخصصی، ${faNum(DATA.lessons.length)} درس ساختاریافته، دنیای تعاملی ایفا لند (۲۰ بخش و ۱۰,۰۰۰ سناریوی یکتای حل بحران)، ۶ ابزار تمرین، دیکشنری جامع با تلفظ خوانا و صوتی، ۳۵ مبحث گرامر، آزمون‌های استاندارد و دستیار هوش مصنوعی.</p>
+      <div class="ft-brand-col">
+        <a class="brand" href="${brandLink}" style="margin-bottom:14px">${brandHTML()}</a>
+        <p class="ft-desc">پلتفرم ساختاریافته و رایگان آموزش زبان انگلیسی؛ ${faNum(DATA.terms.length)} ترم، ${faNum(DATA.lessons.length)} درس، دنیای ۲۰ بخشی ایفا لند و دستیار هوش مصنوعی در یک تجربهٔ مدرن.</p>
       </div>
       <div><h5>یادگیری</h5>
-        <a href="${L("#/panel/path")}">مسیر یادگیری</a><br>
-        <a href="${L("#/lessons")}">درس‌نامه‌ها</a><br>
-        <a href="${L("#/placement")}">تعیین سطح</a><br>
-        <a href="${L("#/big")}">ایفا لند</a><br>
-        <a href="${L("#/test")}">آزمون جامع</a></div>
-      <div><h5>${isPanel ? "دسترسی سریع" : "ایفا"}</h5>${col2}</div>
+        <div class="ft-links">
+          <a href="${L("#/panel/path")}">مسیر یادگیری</a>
+          <a href="${L("#/lessons")}">درس‌نامه‌ها</a>
+          <a href="${L("#/placement")}">تعیین سطح</a>
+          <a href="${L("#/big")}">ایفا لند</a>
+          <a href="${L("#/test")}">آزمون جامع</a>
+        </div>
+      </div>
+      <div><h5>${isPanel ? "دسترسی سریع" : "ایفا"}</h5>
+        <div class="ft-links">${col2}</div>
+      </div>
     </div>
     <div class="ft-mark" aria-hidden="true"><span>E FA</span></div>
     <div class="ft-bottom">
@@ -127,8 +136,25 @@ function pendingAnchorScroll(){
   const el=document.getElementById(anc);
   if(el) setTimeout(()=>el.scrollIntoView({behavior:"smooth"}),90);
 }
+
+function togglePanelDrawer(force){
+  if(PAGE !== "panel") return;
+  const open = (typeof force === "boolean") ? force : !document.body.classList.contains("drawer-open");
+  document.body.classList.toggle("drawer-open", open);
+  const btn = $("#panelMenuBtn");
+  if(btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  let bd = $("#sideBackdrop");
+  if(!bd){
+    bd = document.createElement("div");
+    bd.id = "sideBackdrop";
+    bd.className = "side-backdrop";
+    bd.onclick = () => togglePanelDrawer(false);
+    document.body.appendChild(bd);
+  }
+}
+
 function route(){
-  pulseRouteBar();
+  if(PAGE!=="panel") pulseRouteBar();
   let hash=location.hash||"";
   // نرمال‌سازی: login.html#/signup → #/signup (لینک‌های قدیمی/CTAها)
   if(PAGE==="auth"&&(hash==="#signup"||hash==="#login")){
@@ -144,12 +170,13 @@ function route(){
       return;
     }
     $("#navMobile")&&$("#navMobile").classList.remove("open");
+  if(PAGE==="panel") togglePanelDrawer(false);
     return;
   }
   const raw=hash.slice(1);
   const parts=raw.split("/").filter(Boolean);
   const root=parts[0]||"";
-  window.scrollTo({top:0,behavior:"instant"});
+  if(PAGE !== "panel"){ if(window.scrollY > 12) window.scrollTo({top:0,behavior:"instant"}); } else if(window.scrollY > 180){ window.scrollTo({top:0,behavior:"smooth"}); }
   $("#navMobile")&&$("#navMobile").classList.remove("open");
   document.title=PAGE_TITLES[root]||PAGE_TITLES[""];
 
@@ -247,20 +274,7 @@ function init(){
 document.addEventListener("DOMContentLoaded",init);
 
 /* ---------- V37 Flagship Specular Card Spotlight (Desktop pointer) ---------- */
-(function(){
-  if(window.matchMedia && window.matchMedia("(hover: none)").matches) return;
-  const SEL = ".card, .bento-card, .as-term, .gcard, .bgc, .bgm-pin, .as-feat-i, .ph-stat, .au-card, .playground, .ph-continue, .bg-qcard";
-  let lastEl = null;
-  document.addEventListener("pointermove", (e) => {
-    const el = e.target && e.target.closest ? e.target.closest(SEL) : null;
-    if(lastEl && lastEl !== el) lastEl.style.removeProperty("--mx");
-    lastEl = el;
-    if(!el) return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--mx", Math.round(e.clientX - r.left) + "px");
-    el.style.setProperty("--my", Math.round(e.clientY - r.top) + "px");
-  }, {passive: true});
-})();
+/* Pointer spotlight intentionally removed for clean matte surfaces */
 
 /* ---------- V39 Global Command Palette (Desktop Ctrl/Cmd+K & Mobile Button) ---------- */
 function openCmdPalette(){
@@ -269,7 +283,7 @@ function openCmdPalette(){
   const items = [
     {t:"داشبورد", s:"نمای کلی پیشرفت و درس بعدی", h:"#/panel", ic:"chart"},
     {t:"مسیر یادگیری", s:"نقشهٔ کامل ۱۶ ترم و پیشرفت درسی", h:"#/panel/path", ic:"compass"},
-    {t:"درس‌های من", s:"درس‌نامه‌ها و محتوای کامل ۱۶ ترم", h:"#/lessons", ic:"book"},
+    {t:"درس‌های من", s:"درس‌نامه‌ها و محتوای ترم فعلی شما", h:"#/lessons", ic:"book"},
     {t:"ایفا لند", s:"نقشهٔ ۲۰ بخشی و ۱۰,۰۰۰ بحران یکتای انگلیسی", h:"#/big", ic:"trophy"},
     {t:"آزمون تعیین سطح", s:"۴۰ سؤال تمام‌انگلیسی ۸گزینه‌ای", h:"#/placement", ic:"compass"},
     {t:"آزمون جامع", s:"سنجش واژگان، گرامر و درک مطلب", h:"#/test", ic:"doc"},
@@ -289,7 +303,7 @@ function openCmdPalette(){
     <div class="cmd-head">
       ${ico("magnifier",16)}
       <input class="cmd-in" id="cmdIn" placeholder="جست‌وجوی بخش، ابزار، یا مناطق ایفا لند…" autocomplete="off" spellcheck="false">
-      <kbd class="cmd-kbd">ESC</kbd>
+      <button type="button" class="cmd-kbd cmd-close" id="cmdClose" aria-label="بستن جست‌وجو" title="بستن (ESC)">✕</button>
     </div>
     <div class="cmd-list" id="cmdList"></div>
   </div>`;
@@ -303,7 +317,7 @@ function openCmdPalette(){
       const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = cur;
       localStorage.setItem("efa_theme", cur);
-      renderNav();
+      renderNav(true);
       return;
     }
     if(it.h) location.hash = it.h;
@@ -329,12 +343,19 @@ function openCmdPalette(){
     if(e.key === "ArrowDown"){ e.preventDefault(); sel = (sel + 1) % Math.max(1, filtered.length); draw(); }
     else if(e.key === "ArrowUp"){ e.preventDefault(); sel = (sel - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length); draw(); }
     else if(e.key === "Enter"){ e.preventDefault(); runItem(filtered[sel]); }
+    else if(e.key === "Escape"){ e.preventDefault(); closeModal(); }
   };
+  const cBtn = $("#cmdClose"); if(cBtn) cBtn.onclick = (e) => { e.stopPropagation(); closeModal(); };
   m.onclick = (e) => { if(e.target === m) closeModal(); };
   draw();
   setTimeout(() => inEl.focus(), 40);
 }
 document.addEventListener("keydown", (e) => {
+  if(e.key === "Escape"){
+    if(document.body.classList.contains("drawer-open")){ e.preventDefault(); togglePanelDrawer(false); return; }
+    const m = $("#modal");
+    if(m && !m.hidden){ e.preventDefault(); closeModal(); return; }
+  }
   if(PAGE === "panel" && (e.metaKey || e.ctrlKey) && (e.key || "").toLowerCase() === "k"){
     e.preventDefault();
     const m = $("#modal");
